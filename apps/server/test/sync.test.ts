@@ -108,6 +108,22 @@ describe.each(stores)("sync with the %s store", (_name, createStore) => {
     expect((await storage.load(docId)).outbox).toHaveLength(0);
   });
 
+  test("a session reports work that is not stored anywhere yet", async () => {
+    const storage = new MemoryStorage();
+    const a = await open("Ana", storage, false);
+    a.edit(0, 0, "a");
+    expect(a.wouldLoseWork).toBe(true);
+    await until(() => expect(a.wouldLoseWork).toBe(false));
+
+    vi.spyOn(storage, "addToOutbox").mockRejectedValue(new Error("quota exceeded"));
+    a.edit(1, 1, "b");
+    await until(() => expect(a.storageError).toBe("quota exceeded"));
+    expect(a.wouldLoseWork).toBe(true);
+    a.setPaused(false);
+    await until(() => expect(a.pending).toBe(0));
+    expect(a.wouldLoseWork).toBe(false);
+  });
+
   test("text typed before the first sync is kept", async () => {
     const a = await open("Ana");
     a.edit(0, 0, "server text");

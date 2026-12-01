@@ -58,6 +58,8 @@ export class Session {
   /** Set if the browser refuses to store the offline copy. */
   storageError: string | null = null;
 
+  /** Outbox writes that have started but not finished. */
+  private writing = 0;
   private doc: TextDoc;
   private undoManager = new UndoManager(() => this.doc);
   private outbox: Op[] = [];
@@ -137,6 +139,11 @@ export class Session {
     return this.outbox.length;
   }
 
+  /** True while closing the page would lose changes, because they are stored nowhere else yet. */
+  get wouldLoseWork(): boolean {
+    return this.pending > 0 && (this.writing > 0 || this.storageError !== null);
+  }
+
   get canUndo(): boolean {
     return this.undoManager.canUndo;
   }
@@ -189,9 +196,11 @@ export class Session {
       this.outbox.push(op);
       this.unsent.push(op);
     }
+    this.writing++;
     this.options.storage
       .addToOutbox(this.options.docId, ops)
-      .catch((error) => this.reportStorageError(error));
+      .catch((error) => this.reportStorageError(error))
+      .finally(() => this.writing--);
     this.later("save", SAVE_DELAY_MS, () => this.saveNow());
     this.later("send", SEND_DELAY_MS, () => this.sendOps());
     this.emit("change");
