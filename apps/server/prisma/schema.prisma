@@ -1,0 +1,56 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Document {
+  id        String     @id
+  createdAt DateTime   @default(now())
+  ops       Op[]
+  snapshots Snapshot[]
+}
+
+/// Append-only log. Rows are never updated or deleted.
+model Op {
+  id         BigInt   @id @default(autoincrement())
+  documentId String
+  client     String
+  seq        Int
+  ts         Int
+  /// The inserted character, or null for a delete.
+  char       String?
+  /// Insert: the character this one follows (null at the start). Delete: the character removed.
+  refTs      Int?
+  refClient  String?
+  createdAt  DateTime @default(now())
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, client, seq])
+  @@index([documentId, id])
+}
+
+enum SnapshotKind {
+  auto
+  manual
+}
+
+model Snapshot {
+  id         BigInt       @id @default(autoincrement())
+  documentId String
+  kind       SnapshotKind
+  name       String?
+  author     String?
+  text       String
+  /// Serialised CRDT. Only the newest snapshot keeps it, because only that one is loaded.
+  state      Json?
+  /// The last logged op this snapshot includes.
+  lastOpId   BigInt
+  createdAt  DateTime     @default(now())
+  document   Document     @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId, id])
+}
