@@ -56,6 +56,9 @@
   .btn-primary {
     @apply border-indigo bg-indigo text-on-indigo hover:border-indigo hover:opacity-90;
   }
+  .icon-btn {
+    @apply inline-grid size-8 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-ink/8 hover:text-ink disabled:pointer-events-none disabled:opacity-40 aria-expanded:bg-ink/8 aria-pressed:bg-indigo/14 aria-pressed:text-indigo;
+  }
   .field {
     @apply h-8 min-w-0 rounded-md border border-line bg-paper px-2.5 text-sm placeholder:text-muted;
   }
