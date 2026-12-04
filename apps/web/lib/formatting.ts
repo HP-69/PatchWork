@@ -96,3 +96,47 @@ export const toggleBlock =
     );
     return true;
   };
+
+/** Turn each selection into a link, and select the address so it can be typed over. */
+export const insertLink: StateCommand = ({ state, dispatch }) => {
+  const change = state.changeByRange(({ from, to }) => {
+    const text = state.sliceDoc(from, to);
+    const start = from + text.length + 3;
+    return {
+      changes: { from, to, insert: `[${text}](https://)` },
+      range: text ? EditorSelection.range(start, start + 8) : EditorSelection.cursor(from + 1),
+    };
+  });
+  dispatch(state.update(change, { scrollIntoView: true, userEvent: "input" }));
+  return true;
+};
+
+/** Insert text on its own line. `|` marks where the cursor goes. */
+export const insertSnippet =
+  (snippet: string): StateCommand =>
+  ({ state, dispatch }) => {
+    const { from, to } = state.selection.main;
+    const line = state.doc.lineAt(from);
+    const lead = line.text.slice(0, from - line.from).trim() ? "\n\n" : "";
+    const text = lead + snippet;
+    const cursor = text.indexOf("|") < 0 ? text.length : text.indexOf("|");
+    dispatch(
+      state.update({
+        changes: { from, to, insert: text.slice(0, cursor) + text.slice(cursor + 1) },
+        selection: { anchor: from + cursor },
+        scrollIntoView: true,
+        userEvent: "input",
+      }),
+    );
+    return true;
+  };
+
+export const SNIPPETS = {
+  code: "```\n|\n```\n",
+  // `|` is both the cursor mark and the table syntax, so the first cell loses its opening pipe
+  // unless it is doubled.
+  table: "|| Column | Column |\n| --- | --- |\n|  |  |\n",
+  math: "$$\n|\n$$\n",
+  divider: "---\n|",
+  note: "> [!NOTE]\n> |",
+};
