@@ -2,6 +2,7 @@ import { markdownLanguage } from "@codemirror/lang-markdown";
 import type { Extension } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { toggleBlock, toggleInline } from "./formatting";
+import { emojiCompletion } from "./emoji";
 import { slashCommands } from "./slash-commands";
 
 /** Pasting a web address over selected text turns that text into a link. */
@@ -35,4 +36,5 @@ export const markdownExtras: Extension = [
   ]),
   pasteLink,
   markdownLanguage.data.of({ autocomplete: slashCommands }),
+  markdownLanguage.data.of({ autocomplete: emojiCompletion }),
 ];
