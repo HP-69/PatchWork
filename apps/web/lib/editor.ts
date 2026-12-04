@@ -1,3 +1,4 @@
+import { autocompletion, closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
 import { defaultKeymap, indentWithTab } from "@codemirror/commands";
 import {
   bracketMatching,
@@ -101,6 +102,20 @@ const theme = EditorView.theme({
   ".cm-cursor": { borderLeftColor: "var(--ink)", borderLeftWidth: "2px" },
   "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground":
     { background: "color-mix(in srgb, var(--indigo) 22%, transparent)" },
+  ".cm-tooltip": {
+    background: "var(--sheet)",
+    border: "1px solid var(--line)",
+    borderRadius: "8px",
+    boxShadow: "0 8px 24px rgb(0 0 0 / 0.16)",
+    overflow: "hidden",
+  },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul": { fontFamily: "inherit", maxHeight: "17em" },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul > li": { padding: "4px 12px" },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]": {
+    background: "var(--indigo)",
+    color: "var(--on-indigo)",
+  },
+  ".cm-completionDetail": { fontStyle: "normal", opacity: 0.7 },
   ".cm-placeholder": { color: "var(--muted)" },
 });
 
@@ -168,6 +183,8 @@ export function createEditor(
       drawSelection(),
       indentOnInput(),
       bracketMatching(),
+      closeBrackets(),
+      autocompletion({ icons: false }),
       EditorView.lineWrapping,
       EditorView.contentAttributes.of({ "aria-label": "Document text" }),
       // Before the default keys, so that a language can override them.
@@ -176,6 +193,7 @@ export function createEditor(
       keymap.of([
         { key: "Mod-z", run: undo, shift: redo, preventDefault: true },
         { key: "Mod-y", run: redo, preventDefault: true },
+        ...closeBracketsKeymap,
         ...defaultKeymap,
         indentWithTab,
       ]),
