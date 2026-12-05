@@ -6,12 +6,15 @@ export interface Settings {
   /** Editor text size in pixels. */
   fontSize: number;
   wrapLines: boolean;
+  /** What to show for Markdown. On narrow screens, "split" shows only the editor. */
+  view: "write" | "split" | "preview";
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
   fontSize: 15,
   wrapLines: true,
+  view: "split",
 };
 
 export const SETTINGS_KEY = "patchwork:settings";

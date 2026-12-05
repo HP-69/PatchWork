@@ -16,6 +16,7 @@ import { People } from "./people";
 import { Preview } from "./preview";
 import { StatusBar, type CursorInfo } from "./status-bar";
 import { toast } from "./toast";
+import { ViewSwitch } from "./view-switch";
 
 export function Workspace({ docId, initialLanguage }: { docId: string; initialLanguage: string }) {
   const session = useSession(docId);
@@ -36,7 +37,7 @@ function OpenDocument({
   const previewText = useDeferredValue(text);
   const [language, setLanguage] = useState(initialLanguage);
   const [showHistory, setShowHistory] = useState(false);
-  const [mobilePane, setMobilePane] = useState<"write" | "preview">("write");
+  const { view } = useSettings();
   const [cursor, setCursor] = useState<CursorInfo>({ line: 1, column: 1, selected: "" });
   const isMarkdown = language === "Markdown";
   const title = titleOf(text);
@@ -87,14 +88,7 @@ function OpenDocument({
             Versions
           </button>
           <CopyLink />
-          {isMarkdown && (
-            <button
-              className="btn md:hidden"
-              onClick={() => setMobilePane(mobilePane === "write" ? "preview" : "write")}
-            >
-              {mobilePane === "write" ? "Preview" : "Write"}
-            </button>
-          )}
+          {isMarkdown && <ViewSwitch />}
         </div>
       </header>
 
@@ -107,14 +101,14 @@ function OpenDocument({
 
       <main className="relative flex min-h-0 flex-1">
         <div
-          className={`min-w-0 flex-1 bg-sheet ${isMarkdown && mobilePane === "preview" ? "hidden md:block" : ""}`}
+          className={`min-w-0 flex-1 bg-sheet ${isMarkdown && view === "preview" ? "hidden" : ""}`}
         >
           <Editor session={session} language={language} onCursor={setCursor} />
         </div>
-        {isMarkdown && (
+        {isMarkdown && view !== "write" && (
           <section
             aria-label="Preview"
-            className={`min-w-0 flex-1 overflow-y-auto border-line bg-sheet px-6 py-5 md:block md:border-l md:px-10 ${mobilePane === "write" ? "hidden" : ""}`}
+            className={`min-w-0 flex-1 overflow-y-auto bg-sheet px-6 py-5 md:px-10 ${view === "split" ? "border-l border-line max-md:hidden" : ""}`}
           >
             <div className="mx-auto max-w-[68ch] pb-[30vh]">
               <Preview text={previewText} />
