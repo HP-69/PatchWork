@@ -19,6 +19,8 @@ import {
   Decoration,
   drawSelection,
   EditorView,
+  highlightActiveLine,
+  highlightActiveLineGutter,
   keymap,
   lineNumbers,
   placeholder,
@@ -100,6 +102,9 @@ const theme = EditorView.theme({
   ".cm-line": { padding: "0 24px 0 12px" },
   ".cm-gutters": { background: "transparent", border: "none", color: "var(--muted)" },
   ".cm-lineNumbers .cm-gutterElement": { padding: "0 4px 0 16px", fontSize: "12px", opacity: 0.7 },
+  // Translucent, because the selection is drawn underneath.
+  ".cm-activeLine": { background: "color-mix(in srgb, var(--ink) 4%, transparent)" },
+  ".cm-activeLineGutter": { background: "transparent", color: "var(--ink)", opacity: 1 },
   ".cm-cursor": { borderLeftColor: "var(--ink)", borderLeftWidth: "2px" },
   "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground":
     { background: "color-mix(in srgb, var(--indigo) 22%, transparent)" },
@@ -206,6 +211,8 @@ export function createEditor(
     doc: session.text,
     extensions: [
       lineNumbers(),
+      highlightActiveLine(),
+      highlightActiveLineGutter(),
       drawSelection(),
       indentOnInput(),
       bracketMatching(),
