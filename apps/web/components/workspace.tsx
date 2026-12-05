@@ -14,6 +14,7 @@ import { History } from "./history";
 import { Logo } from "./logo";
 import { People } from "./people";
 import { Preview } from "./preview";
+import { StatusBar, type CursorInfo } from "./status-bar";
 import { toast } from "./toast";
 
 export function Workspace({ docId, initialLanguage }: { docId: string; initialLanguage: string }) {
@@ -36,6 +37,7 @@ function OpenDocument({
   const [language, setLanguage] = useState(initialLanguage);
   const [showHistory, setShowHistory] = useState(false);
   const [mobilePane, setMobilePane] = useState<"write" | "preview">("write");
+  const [cursor, setCursor] = useState<CursorInfo>({ line: 1, column: 1, selected: "" });
   const isMarkdown = language === "Markdown";
   const title = titleOf(text);
 
@@ -107,7 +109,7 @@ function OpenDocument({
         <div
           className={`min-w-0 flex-1 bg-sheet ${isMarkdown && mobilePane === "preview" ? "hidden md:block" : ""}`}
         >
-          <Editor session={session} language={language} />
+          <Editor session={session} language={language} onCursor={setCursor} />
         </div>
         {isMarkdown && (
           <section
@@ -123,11 +125,20 @@ function OpenDocument({
           <History session={session} text={text} onClose={() => setShowHistory(false)} />
         )}
       </main>
+      <StatusBar text={previewText} cursor={cursor} />
     </div>
   );
 }
 
-function Editor({ session, language }: { session: Session; language: string }) {
+function Editor({
+  session,
+  language,
+  onCursor,
+}: {
+  session: Session;
+  language: string;
+  onCursor: (cursor: CursorInfo) => void;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<ReturnType<typeof createEditor> | null>(null);
   const [slot] = useState(() => new Compartment());
@@ -135,13 +146,21 @@ function Editor({ session, language }: { session: Session; language: string }) {
   const { fontSize, wrapLines } = useSettings();
 
   useEffect(() => {
-    editor.current = createEditor(host.current!, session, slot.of([]), wrapSlot.of([]));
+    const reportCursor = EditorView.updateListener.of(({ state, selectionSet, docChanged }) => {
+      if (!selectionSet && !docChanged) return;
+      const { head, from, to } = state.selection.main;
+      const line = state.doc.lineAt(head);
+      const selected = state.sliceDoc(from, to);
+      onCursor({ line: line.number, column: head - line.from + 1, selected });
+    });
+    const extensions = [wrapSlot.of([]), reportCursor];
+    editor.current = createEditor(host.current!, session, slot.of([]), extensions);
     editor.current.view.focus();
     return () => {
       editor.current?.destroy();
       editor.current = null;
     };
-  }, [session, slot, wrapSlot]);
+  }, [session, slot, wrapSlot, onCursor]);
 
   useEffect(() => {
     editor.current?.view.dispatch({
