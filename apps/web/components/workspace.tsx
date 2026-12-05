@@ -14,6 +14,7 @@ import { History } from "./history";
 import { Logo } from "./logo";
 import { People } from "./people";
 import { Preview } from "./preview";
+import { SplitHandle } from "./split-handle";
 import { StatusBar, type CursorInfo } from "./status-bar";
 import { toast } from "./toast";
 import { ViewSwitch } from "./view-switch";
@@ -37,7 +38,7 @@ function OpenDocument({
   const previewText = useDeferredValue(text);
   const [language, setLanguage] = useState(initialLanguage);
   const [showHistory, setShowHistory] = useState(false);
-  const { view } = useSettings();
+  const { view, split } = useSettings();
   const [cursor, setCursor] = useState<CursorInfo>({ line: 1, column: 1, selected: "" });
   const isMarkdown = language === "Markdown";
   const title = titleOf(text);
@@ -101,14 +102,16 @@ function OpenDocument({
 
       <main className="relative flex min-h-0 flex-1">
         <div
-          className={`min-w-0 flex-1 bg-sheet ${isMarkdown && view === "preview" ? "hidden" : ""}`}
+          className={`min-w-0 flex-1 bg-sheet ${isMarkdown && view === "preview" ? "hidden" : ""} ${isMarkdown && view === "split" ? "md:flex-none md:basis-(--split)" : ""}`}
+          style={{ "--split": `${split}%` } as CSSProperties}
         >
           <Editor session={session} language={language} onCursor={setCursor} />
         </div>
+        {isMarkdown && view === "split" && <SplitHandle />}
         {isMarkdown && view !== "write" && (
           <section
             aria-label="Preview"
-            className={`min-w-0 flex-1 overflow-y-auto bg-sheet px-6 py-5 md:px-10 ${view === "split" ? "border-l border-line max-md:hidden" : ""}`}
+            className={`min-w-0 flex-1 overflow-y-auto bg-sheet px-6 py-5 md:px-10 ${view === "split" ? "max-md:hidden" : ""}`}
           >
             <div className="mx-auto max-w-[68ch] pb-[30vh]">
               <Preview text={previewText} />
