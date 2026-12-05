@@ -3,9 +3,16 @@ import { readLocal, writeLocal } from "./storage";
 
 export interface Settings {
   theme: "system" | "light" | "dark";
+  /** Editor text size in pixels. */
+  fontSize: number;
+  wrapLines: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { theme: "system" };
+export const DEFAULT_SETTINGS: Settings = {
+  theme: "system",
+  fontSize: 15,
+  wrapLines: true,
+};
 
 export const SETTINGS_KEY = "patchwork:settings";
 
