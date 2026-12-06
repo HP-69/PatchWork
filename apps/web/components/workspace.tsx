@@ -11,6 +11,7 @@ import { useSettings } from "@/lib/settings";
 import { useSession, useSessionText } from "@/lib/use-session";
 import { Compartment } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
+import { FormatBar } from "./format-bar";
 import { History } from "./history";
 import { IconButton } from "./icon-button";
 import { People } from "./people";
@@ -43,6 +44,7 @@ function OpenDocument({
   const [showHistory, setShowHistory] = useState(false);
   const { view, split } = useSettings();
   const [cursor, setCursor] = useState<CursorInfo>({ line: 1, column: 1, selected: "" });
+  const [editor, setEditor] = useState<EditorView | null>(null);
   const isMarkdown = language === "Markdown";
   const title = titleOf(text);
 
@@ -112,10 +114,11 @@ function OpenDocument({
 
       <main className="relative flex min-h-0 flex-1">
         <div
-          className={`min-w-0 flex-1 bg-sheet ${isMarkdown && view === "preview" ? "hidden" : ""} ${isMarkdown && view === "split" ? "md:flex-none md:basis-(--split)" : ""}`}
+          className={`min-w-0 flex-1 flex-col bg-sheet ${isMarkdown && view === "preview" ? "hidden" : "flex"} ${isMarkdown && view === "split" ? "md:flex-none md:basis-(--split)" : ""}`}
           style={{ "--split": `${split}%` } as CSSProperties}
         >
-          <Editor session={session} language={language} onCursor={setCursor} />
+          {isMarkdown && <FormatBar view={editor} />}
+          <Editor session={session} language={language} onCursor={setCursor} onView={setEditor} />
         </div>
         {isMarkdown && view === "split" && <SplitHandle />}
         {isMarkdown && view !== "write" && (
@@ -141,10 +144,12 @@ function Editor({
   session,
   language,
   onCursor,
+  onView,
 }: {
   session: Session;
   language: string;
   onCursor: (cursor: CursorInfo) => void;
+  onView: (view: EditorView | null) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<ReturnType<typeof createEditor> | null>(null);
@@ -163,11 +168,13 @@ function Editor({
     const extensions = [wrapSlot.of([]), reportCursor];
     editor.current = createEditor(host.current!, session, slot.of([]), extensions);
     editor.current.view.focus();
+    onView(editor.current.view);
     return () => {
+      onView(null);
       editor.current?.destroy();
       editor.current = null;
     };
-  }, [session, slot, wrapSlot, onCursor]);
+  }, [session, slot, wrapSlot, onCursor, onView]);
 
   useEffect(() => {
     editor.current?.view.dispatch({
@@ -186,7 +193,7 @@ function Editor({
   }, [session, slot, language]);
 
   const style = { "--editor-size": `${fontSize}px` } as CSSProperties;
-  return <div ref={host} className="h-full" style={style} />;
+  return <div ref={host} className="min-h-0 flex-1" style={style} />;
 }
 
 async function copyLink() {
