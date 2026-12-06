@@ -1,3 +1,4 @@
+import type { Root as HastRoot } from "hast";
 import type { Root as MdastRoot } from "mdast";
 import { visit } from "unist-util-visit";
 
@@ -30,4 +31,27 @@ export function remarkCallouts() {
       quote.data = { hProperties: { className: ["callout", `callout-${title.toLowerCase()}`] } };
     });
   };
+}
+
+/** Tell each checkbox where its list item starts in the source, so that it can be toggled. */
+export function rehypeTaskOffsets() {
+  return (tree: HastRoot) => {
+    visit(tree, "element", (item) => {
+      const offset = item.position?.start.offset;
+      if (item.tagName !== "li" || offset === undefined) return;
+      // The checkbox is the first thing in the item, or in its first paragraph.
+      const first = item.children.find((child) => child.type === "element");
+      const box =
+        first?.tagName === "p" ? first.children.find((child) => child.type === "element") : first;
+      if (box?.tagName === "input") box.properties.dataOffset = offset;
+    });
+  };
+}
+
+/** The change that checks or unchecks the task at `offset`, if there is one there. */
+export function toggleTask(text: string, offset: number) {
+  const match = /^(?:[-*+]|\d+[.)])\s+\[([ xX])\]/.exec(text.slice(offset, offset + 40));
+  if (!match) return null;
+  const at = offset + match[0].length - 2;
+  return { from: at, to: at + 1, insert: match[1] === " " ? "x" : " " };
 }
