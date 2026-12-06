@@ -6,6 +6,7 @@ import rehypeHighlight from "rehype-highlight";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
+import { CodeBlock } from "./code-block";
 import { rehypeTaskOffsets, remarkCallouts } from "@/lib/preview-plugins";
 import "katex/dist/katex.min.css";
 
@@ -30,6 +31,7 @@ export const Preview = memo(function Preview({
 }) {
   const components = useMemo<Components>(
     () => ({
+      pre: ({ node: _node, ...props }) => <CodeBlock {...props} />,
       input({ node, ...props }) {
         const offset = node?.properties.dataOffset;
         if (typeof offset !== "number") return <input {...props} />;

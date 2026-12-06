@@ -4,6 +4,7 @@ import type { Session } from "@patchwork/sync";
 import { History as HistoryIcon, Redo2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useDeferredValue, useEffect, useRef, useState, type CSSProperties } from "react";
+import { copyText } from "@/lib/clipboard";
 import { createEditor } from "@/lib/editor";
 import { LANGUAGES, loadLanguage } from "@/lib/languages";
 import { rememberDoc, titleOf } from "@/lib/local";
@@ -21,7 +22,6 @@ import { Quilt } from "./quilt";
 import { SplitHandle } from "./split-handle";
 import { StatusBar, type CursorInfo } from "./status-bar";
 import { SyncStatus } from "./sync-status";
-import { toast } from "./toast";
 import { ViewSwitch } from "./view-switch";
 
 export function Workspace({ docId, initialLanguage }: { docId: string; initialLanguage: string }) {
@@ -109,7 +109,7 @@ function OpenDocument({
               <option key={name}>{name}</option>
             ))}
           </select>
-          <button className="btn btn-primary max-md:ml-auto" onClick={copyLink}>
+          <button className="btn btn-primary max-md:ml-auto" onClick={() => void copyText(window.location.href, "Link copied. Anyone who has it can edit.")}>
             Copy link
           </button>
         </div>
@@ -204,13 +204,4 @@ function Editor({
 
   const style = { "--editor-size": `${fontSize}px` } as CSSProperties;
   return <div ref={host} className="min-h-0 flex-1" style={style} />;
-}
-
-async function copyLink() {
-  try {
-    await navigator.clipboard.writeText(window.location.href);
-    toast("Link copied. Anyone who has it can edit.");
-  } catch {
-    toast("Could not copy. Copy the address from the address bar instead.");
-  }
 }
