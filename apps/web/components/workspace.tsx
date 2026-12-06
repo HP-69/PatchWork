@@ -1,6 +1,7 @@
 "use client";
 
 import type { Session } from "@patchwork/sync";
+import { History as HistoryIcon, Redo2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useDeferredValue, useEffect, useRef, useState, type CSSProperties } from "react";
 import { createEditor } from "@/lib/editor";
@@ -11,11 +12,13 @@ import { useSession, useSessionText } from "@/lib/use-session";
 import { Compartment } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { History } from "./history";
-import { Logo } from "./logo";
+import { IconButton } from "./icon-button";
 import { People } from "./people";
 import { Preview } from "./preview";
+import { Quilt } from "./quilt";
 import { SplitHandle } from "./split-handle";
 import { StatusBar, type CursorInfo } from "./status-bar";
+import { SyncStatus } from "./sync-status";
 import { toast } from "./toast";
 import { ViewSwitch } from "./view-switch";
 
@@ -57,16 +60,35 @@ function OpenDocument({
 
   return (
     <div className="flex h-dvh flex-col">
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-sheet px-4 py-2">
-        <Link href="/" aria-label="All documents" className="rounded-sm">
-          <Logo />
+      <header className="flex flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-line bg-sheet px-3 py-1.5">
+        <Link href="/" aria-label="All documents" title="All documents" className="rounded-md">
+          <Quilt seed={docId} className="size-7 rounded-md" />
         </Link>
-        <h1 className="min-w-0 flex-1 truncate font-semibold">{title}</h1>
+        <h1 className="ml-1 min-w-0 flex-1 truncate font-semibold">{title}</h1>
         <SyncStatus session={session} />
         <People session={session} />
-        <div className="flex w-full flex-wrap items-center gap-2 md:w-auto">
+        <div className="flex items-center gap-1 max-md:w-full">
+          <IconButton
+            icon={Undo2}
+            label="Undo"
+            disabled={!session.canUndo}
+            onClick={() => session.undo()}
+          />
+          <IconButton
+            icon={Redo2}
+            label="Redo"
+            disabled={!session.canRedo}
+            onClick={() => session.redo()}
+          />
+          <IconButton
+            icon={HistoryIcon}
+            label="Versions"
+            aria-expanded={showHistory}
+            onClick={() => setShowHistory(!showHistory)}
+          />
+          {isMarkdown && <ViewSwitch />}
           <select
-            className="field"
+            className="field mx-1"
             aria-label="Language"
             value={language}
             onChange={(event) => changeLanguage(event.target.value)}
@@ -75,21 +97,9 @@ function OpenDocument({
               <option key={name}>{name}</option>
             ))}
           </select>
-          <button className="btn" disabled={!session.canUndo} onClick={() => session.undo()}>
-            Undo
+          <button className="btn btn-primary max-md:ml-auto" onClick={copyLink}>
+            Copy link
           </button>
-          <button className="btn" disabled={!session.canRedo} onClick={() => session.redo()}>
-            Redo
-          </button>
-          <button
-            className="btn"
-            aria-expanded={showHistory}
-            onClick={() => setShowHistory(!showHistory)}
-          >
-            Versions
-          </button>
-          <CopyLink />
-          {isMarkdown && <ViewSwitch />}
         </div>
       </header>
 
@@ -177,39 +187,6 @@ function Editor({
 
   const style = { "--editor-size": `${fontSize}px` } as CSSProperties;
   return <div ref={host} className="h-full" style={style} />;
-}
-
-function SyncStatus({ session }: { session: Session }) {
-  const { status, pending, paused } = session;
-  const changes = `${pending.toLocaleString()} unsynced ${pending === 1 ? "change" : "changes"}`;
-  const label =
-    status === "online"
-      ? pending
-        ? "Syncing…"
-        : "Synced"
-      : `${status === "connecting" ? "Connecting…" : "Offline"}${pending ? `, ${changes}` : ""}`;
-  return (
-    <div className="flex items-center gap-2 text-sm">
-      <span
-        className={`size-2 rounded-full ${status === "online" ? "bg-moss" : "bg-madder"}`}
-        aria-hidden="true"
-      />
-      <span role="status" className="text-muted">
-        {label}
-      </span>
-      <button className="btn" onClick={() => session.setPaused(!paused)}>
-        {paused ? "Go online" : "Work offline"}
-      </button>
-    </div>
-  );
-}
-
-function CopyLink() {
-  return (
-    <button className="btn btn-primary" onClick={copyLink}>
-      Copy link
-    </button>
-  );
 }
 
 async function copyLink() {
