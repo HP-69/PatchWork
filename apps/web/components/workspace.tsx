@@ -63,6 +63,18 @@ function OpenDocument({
 
   useScrollSync(editor, previewPane, syncScroll);
 
+  // Keep the followed person's cursor in view until they leave.
+  const [following, setFollowing] = useState<string | null>(null);
+  const leader = following ? session.peers.get(following) : undefined;
+  const leaderHead = session.peerSelections().find((s) => s.peer === leader)?.head;
+  useEffect(() => {
+    if (!editor || leaderHead === undefined || leaderHead > editor.state.doc.length) return;
+    editor.dispatch({ effects: EditorView.scrollIntoView(leaderHead, { y: "center" }) });
+  }, [editor, leaderHead]);
+  useEffect(() => {
+    if (following && !leader && session.status === "online") setFollowing(null);
+  }, [following, leader, session.status]);
+
   const goToLine = (line: number) => {
     if (!editor || line > editor.state.doc.lines) return;
     const { from } = editor.state.doc.line(line);
@@ -103,7 +115,7 @@ function OpenDocument({
         </Link>
         <h1 className="ml-1 min-w-0 flex-1 truncate font-semibold">{title}</h1>
         <SyncStatus session={session} />
-        <People session={session} />
+        <People session={session} following={following} onFollow={setFollowing} />
         <div className="flex items-center gap-1 max-md:w-full">
           <IconButton
             icon={Undo2}
@@ -168,6 +180,18 @@ function OpenDocument({
           This browser is not saving an offline copy ({session.storageError}). Stay connected and
           keep this tab open until your changes are synced.
         </p>
+      )}
+
+      {leader && (
+        <div
+          className="no-print flex items-center justify-center gap-3 py-1 text-sm text-white"
+          style={{ backgroundColor: leader.color }}
+        >
+          Following {leader.name}
+          <button className="underline underline-offset-2" onClick={() => setFollowing(null)}>
+            Stop
+          </button>
+        </div>
       )}
 
       <main className="print-flow relative flex min-h-0 flex-1">
