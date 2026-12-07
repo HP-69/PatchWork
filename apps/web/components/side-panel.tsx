@@ -18,7 +18,7 @@ export function SidePanel({
 }) {
   return (
     <aside
-      className={`absolute inset-y-0 right-0 z-10 flex w-full flex-col border-l border-line bg-sheet shadow-xl ${className}`}
+      className={`no-print absolute inset-y-0 right-0 z-10 flex w-full flex-col border-l border-line bg-sheet shadow-xl ${className}`}
       aria-label={label}
       onKeyDown={(event) => event.key === "Escape" && onClose()}
     >

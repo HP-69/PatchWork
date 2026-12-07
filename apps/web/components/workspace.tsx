@@ -1,7 +1,7 @@
 "use client";
 
 import type { Session } from "@patchwork/sync";
-import { Download, Ellipsis, FileCode, History as HistoryIcon, ListTree, Redo2, Undo2 } from "lucide-react";
+import { Download, Ellipsis, FileCode, History as HistoryIcon, ListTree, Printer, Redo2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useDeferredValue, useEffect, useRef, useState, type CSSProperties } from "react";
 import { copyText } from "@/lib/clipboard";
@@ -96,8 +96,8 @@ function OpenDocument({
   };
 
   return (
-    <div className="flex h-dvh flex-col">
-      <header className="flex flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-line bg-sheet px-3 py-1.5">
+    <div className="print-flow flex h-dvh flex-col">
+      <header className="no-print flex flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-line bg-sheet px-3 py-1.5">
         <Link href="/" aria-label="All documents" title="All documents" className="rounded-md">
           <Quilt seed={docId} className="size-7 rounded-md" />
         </Link>
@@ -154,6 +154,7 @@ function OpenDocument({
               ...(isMarkdown && view !== "write"
                 ? [{ label: "Export as web page", icon: FileCode, onSelect: exportHtml }]
                 : []),
+              { label: "Print", icon: Printer, onSelect: () => window.print() },
             ]}
           />
           <button className="btn btn-primary max-md:ml-auto" onClick={() => void copyText(window.location.href, "Link copied. Anyone who has it can edit.")}>
@@ -169,9 +170,9 @@ function OpenDocument({
         </p>
       )}
 
-      <main className="relative flex min-h-0 flex-1">
+      <main className="print-flow relative flex min-h-0 flex-1">
         <div
-          className={`min-w-0 flex-1 flex-col bg-sheet ${isMarkdown && view === "preview" ? "hidden" : "flex"} ${isMarkdown && view === "split" ? "md:flex-none md:basis-(--split)" : ""}`}
+          className={`min-w-0 flex-1 flex-col bg-sheet ${isMarkdown && view !== "write" ? "no-print" : "print-flow"} ${isMarkdown && view === "preview" ? "hidden" : "flex"} ${isMarkdown && view === "split" ? "md:flex-none md:basis-(--split)" : ""}`}
           style={{ "--split": `${split}%` } as CSSProperties}
         >
           {isMarkdown && <FormatBar view={editor} />}
@@ -182,7 +183,7 @@ function OpenDocument({
           <section
             ref={previewPane}
             aria-label="Preview"
-            className={`min-w-0 flex-1 overflow-y-auto bg-sheet px-6 py-5 md:px-10 ${view === "split" ? "max-md:hidden" : ""}`}
+            className={`print-flow min-w-0 flex-1 overflow-y-auto bg-sheet px-6 py-5 md:px-10 ${view === "split" ? "max-md:hidden" : ""}`}
           >
             <div className="mx-auto max-w-[68ch] pb-[30vh]">
               <Preview text={previewText} onToggleTask={onToggleTask} />

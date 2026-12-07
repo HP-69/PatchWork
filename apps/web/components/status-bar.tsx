@@ -17,7 +17,7 @@ export function StatusBar({ text, cursor }: { text: string; cursor: CursorInfo }
   const total = useMemo(() => textStats(text), [text]);
   const selection = useMemo(() => textStats(cursor.selected), [cursor.selected]);
   return (
-    <footer className="flex h-7 shrink-0 items-center gap-4 overflow-hidden border-t border-line bg-sheet px-4 text-xs whitespace-nowrap text-muted tabular-nums">
+    <footer className="no-print flex h-7 shrink-0 items-center gap-4 overflow-hidden border-t border-line bg-sheet px-4 text-xs whitespace-nowrap text-muted tabular-nums">
       <span>
         Line {cursor.line}, column {cursor.column}
       </span>

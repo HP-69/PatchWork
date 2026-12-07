@@ -54,7 +54,7 @@ export function FormatBar({ view }: { view: EditorView | null }) {
     <div
       role="toolbar"
       aria-label="Formatting"
-      className="flex shrink-0 items-center overflow-x-auto border-b border-line bg-sheet px-2 py-1"
+      className="no-print flex shrink-0 items-center overflow-x-auto border-b border-line bg-sheet px-2 py-1"
     >
       {GROUPS.map((group, i) => (
         <div key={i} className="flex not-first:ml-1.5 not-first:border-l not-first:border-line not-first:pl-1.5">
