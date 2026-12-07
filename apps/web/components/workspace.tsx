@@ -1,12 +1,12 @@
 "use client";
 
 import type { Session } from "@patchwork/sync";
-import { Download, Ellipsis, History as HistoryIcon, ListTree, Redo2, Undo2 } from "lucide-react";
+import { Download, Ellipsis, FileCode, History as HistoryIcon, ListTree, Redo2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useDeferredValue, useEffect, useRef, useState, type CSSProperties } from "react";
 import { copyText } from "@/lib/clipboard";
 import { createEditor } from "@/lib/editor";
-import { download, fileName } from "@/lib/export";
+import { download, fileName, toHtmlPage } from "@/lib/export";
 import { LANGUAGES, loadLanguage } from "@/lib/languages";
 import { rememberDoc, titleOf } from "@/lib/local";
 import { toggleTask } from "@/lib/preview-plugins";
@@ -26,6 +26,7 @@ import { Quilt } from "./quilt";
 import { SplitHandle } from "./split-handle";
 import { StatusBar, type CursorInfo } from "./status-bar";
 import { SyncStatus } from "./sync-status";
+import { toast } from "./toast";
 import { ViewSwitch } from "./view-switch";
 
 export function Workspace({ docId, initialLanguage }: { docId: string; initialLanguage: string }) {
@@ -70,6 +71,12 @@ function OpenDocument({
       effects: EditorView.scrollIntoView(from, { y: "start", yMargin: 24 }),
     });
     editor.focus();
+  };
+
+  const exportHtml = () => {
+    const rendered = previewPane.current?.querySelector(".prose");
+    if (!rendered) return toast("There is nothing to export yet.");
+    download(fileName(title, "HTML"), toHtmlPage(title, rendered), "text/html");
   };
 
   const onToggleTask = useCallback(
@@ -144,6 +151,9 @@ function OpenDocument({
                 icon: Download,
                 onSelect: () => download(fileName(title, language), session.text),
               },
+              ...(isMarkdown && view !== "write"
+                ? [{ label: "Export as web page", icon: FileCode, onSelect: exportHtml }]
+                : []),
             ]}
           />
           <button className="btn btn-primary max-md:ml-auto" onClick={() => void copyText(window.location.href, "Link copied. Anyone who has it can edit.")}>
