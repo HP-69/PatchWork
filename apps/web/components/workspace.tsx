@@ -1,7 +1,7 @@
 "use client";
 
 import type { Session } from "@patchwork/sync";
-import { History as HistoryIcon, Redo2, Undo2 } from "lucide-react";
+import { History as HistoryIcon, ListTree, Redo2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useDeferredValue, useEffect, useRef, useState, type CSSProperties } from "react";
 import { copyText } from "@/lib/clipboard";
@@ -16,6 +16,7 @@ import { EditorView } from "@codemirror/view";
 import { FormatBar } from "./format-bar";
 import { History } from "./history";
 import { IconButton } from "./icon-button";
+import { OutlinePanel } from "./outline-panel";
 import { People } from "./people";
 import { Preview } from "./preview";
 import { Quilt } from "./quilt";
@@ -42,7 +43,8 @@ function OpenDocument({
   const text = useSessionText(session);
   const previewText = useDeferredValue(text);
   const [language, setLanguage] = useState(initialLanguage);
-  const [showHistory, setShowHistory] = useState(false);
+  const [panel, setPanel] = useState<"versions" | "outline" | null>(null);
+  const togglePanel = (next: typeof panel) => setPanel(panel === next ? null : next);
   const { view, split } = useSettings();
   const [cursor, setCursor] = useState<CursorInfo>({ line: 1, column: 1, selected: "" });
   const [editor, setEditor] = useState<EditorView | null>(null);
@@ -53,6 +55,16 @@ function OpenDocument({
     document.title = `${title} · Patchwork`;
     rememberDoc({ id: docId, title, lang: language });
   }, [docId, title, language]);
+
+  const goToLine = (line: number) => {
+    if (!editor || line > editor.state.doc.lines) return;
+    const { from } = editor.state.doc.line(line);
+    editor.dispatch({
+      selection: { anchor: from },
+      effects: EditorView.scrollIntoView(from, { y: "start", yMargin: 24 }),
+    });
+    editor.focus();
+  };
 
   const onToggleTask = useCallback(
     (offset: number) => {
@@ -95,9 +107,17 @@ function OpenDocument({
           <IconButton
             icon={HistoryIcon}
             label="Versions"
-            aria-expanded={showHistory}
-            onClick={() => setShowHistory(!showHistory)}
+            aria-expanded={panel === "versions"}
+            onClick={() => togglePanel("versions")}
           />
+          {isMarkdown && (
+            <IconButton
+              icon={ListTree}
+              label="Outline"
+              aria-expanded={panel === "outline"}
+              onClick={() => togglePanel("outline")}
+            />
+          )}
           {isMarkdown && <ViewSwitch />}
           <select
             className="field mx-1"
@@ -141,8 +161,16 @@ function OpenDocument({
             </div>
           </section>
         )}
-        {showHistory && (
-          <History session={session} text={text} onClose={() => setShowHistory(false)} />
+        {panel === "versions" && (
+          <History session={session} text={text} onClose={() => setPanel(null)} />
+        )}
+        {panel === "outline" && isMarkdown && (
+          <OutlinePanel
+            text={previewText}
+            currentLine={cursor.line}
+            onSelect={goToLine}
+            onClose={() => setPanel(null)}
+          />
         )}
       </main>
       <StatusBar text={previewText} cursor={cursor} />
