@@ -78,6 +78,8 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
           return room.receive(member, message.ops);
         case "presence":
           return room.setPresence(member, message.user, message.selection);
+        case "react":
+          return room.react(member, message.emoji);
         case "saveVersion":
           return room.saveVersion(member, message.name);
         case "listVersions":

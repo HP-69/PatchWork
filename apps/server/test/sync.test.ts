@@ -203,6 +203,15 @@ describe.each(stores)("sync with the %s store", (_name, createStore) => {
     await until(() => expect(b.peers.size).toBe(0));
   });
 
+  test("reactions reach the other people", async () => {
+    const [a, b] = [await open("Ana"), await open("Bo")];
+    await until(() => expect(b.peers.size).toBe(1));
+    const seen: string[] = [];
+    b.on("reaction", (emoji, from) => seen.push(`${from.name} ${emoji}`));
+    a.react("🎉");
+    await until(() => expect(seen).toEqual(["Ana 🎉"]));
+  });
+
   test("random edits and disconnections still converge", async () => {
     const group = [await open("Ana"), await open("Bo"), await open("Cy")];
     for (let i = 0; i < 150; i++) {
@@ -241,6 +250,7 @@ describe("untrusted input", () => {
   test.each([
     ["invalid JSON", ["{"]],
     ["ops before hello", [JSON.stringify({ type: "ops", ops: [op] })]],
+    ["text as a reaction", [JSON.stringify(hello), JSON.stringify({ type: "react", emoji: "buy now" })]],
     ["a bad document id", [JSON.stringify({ ...hello, docId: "../x" })]],
     ["a CSS payload as a color", [JSON.stringify({ ...hello, user: { name: "x", color: "red;x" } })]],
     ...[
