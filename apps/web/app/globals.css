@@ -100,6 +100,47 @@
   }
 }
 
+.reaction {
+  position: absolute;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  animation: reaction 2.6s ease-out forwards;
+}
+@keyframes reaction {
+  0% {
+    opacity: 0;
+    transform: translateY(20px) scale(0.6);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-160px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reaction {
+    animation-name: reaction-still;
+  }
+}
+@keyframes reaction-still {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 /* Rendered Markdown */
 .prose {
   font-size: 1rem;
