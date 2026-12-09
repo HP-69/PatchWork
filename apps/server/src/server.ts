@@ -86,6 +86,8 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
           return room.listVersions(member);
         case "getVersion":
           return room.getVersion(member, message.id);
+        case "getLog":
+          return room.sendLog(member);
       }
     });
 
