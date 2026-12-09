@@ -1,7 +1,7 @@
 "use client";
 
 import type { Session } from "@patchwork/sync";
-import { Clapperboard, Download, Ellipsis, FileCode, Highlighter, History as HistoryIcon, ListTree, Printer, Redo2, Undo2 } from "lucide-react";
+import { Clapperboard, Download, Ellipsis, FileCode, Highlighter, History as HistoryIcon, ListTree, Printer, Redo2, Settings as SettingsIcon, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useDeferredValue, useEffect, useRef, useState, type CSSProperties } from "react";
 import { hideAuthors, showAuthors } from "@/lib/authorship";
@@ -26,6 +26,7 @@ import { Preview } from "./preview";
 import { Quilt } from "./quilt";
 import { Reactions } from "./reactions";
 import { ReplayDialog } from "./replay-dialog";
+import { SettingsDialog } from "./settings-dialog";
 import { SplitHandle } from "./split-handle";
 import { StatusBar, type CursorInfo } from "./status-bar";
 import { SyncStatus } from "./sync-status";
@@ -54,7 +55,7 @@ function OpenDocument({
   const togglePanel = (next: typeof panel) => setPanel(panel === next ? null : next);
   const { view, split, syncScroll } = useSettings();
   const previewPane = useRef<HTMLElement>(null);
-  const [dialog, setDialog] = useState<"replay" | null>(null);
+  const [dialog, setDialog] = useState<"replay" | "settings" | null>(null);
   const [cursor, setCursor] = useState<CursorInfo>({ line: 1, column: 1, selected: "" });
   const [editor, setEditor] = useState<EditorView | null>(null);
   const isMarkdown = language === "Markdown";
@@ -187,6 +188,7 @@ function OpenDocument({
                 : []),
               { label: "Replay history", icon: Clapperboard, onSelect: () => setDialog("replay") },
               { label: "Print", icon: Printer, onSelect: () => window.print() },
+              { label: "Settings", icon: SettingsIcon, onSelect: () => setDialog("settings") },
             ]}
           />
           <button className="btn btn-primary max-md:ml-auto" onClick={() => void copyText(window.location.href, "Link copied. Anyone who has it can edit.")}>
@@ -247,6 +249,7 @@ function OpenDocument({
         )}
       </main>
       <StatusBar text={previewText} cursor={cursor} />
+      {dialog === "settings" && <SettingsDialog onClose={() => setDialog(null)} />}
       {dialog === "replay" && <ReplayDialog session={session} onClose={() => setDialog(null)} />}
     </div>
   );
