@@ -32,6 +32,7 @@ import {
 import { tags as t } from "@lezer/highlight";
 import type { Patch } from "@patchwork/crdt";
 import type { Session } from "@patchwork/sync";
+import { authorship } from "./authorship";
 
 /** Marks transactions that come from the session, so they are not sent back to it. */
 const fromSession = Annotation.define<boolean>();
@@ -253,6 +254,7 @@ export function createEditor(
       }),
       theme,
       syntaxHighlighting(colors),
+      authorship,
       remoteCursors,
       sendToSession,
     ],
