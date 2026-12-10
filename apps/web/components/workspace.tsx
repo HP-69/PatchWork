@@ -1,7 +1,7 @@
 "use client";
 
 import type { Session } from "@patchwork/sync";
-import { Clapperboard, Download, Ellipsis, FileCode, Highlighter, History as HistoryIcon, Keyboard, ListTree, Printer, Redo2, Settings as SettingsIcon, Undo2 } from "lucide-react";
+import { Clapperboard, Download, Ellipsis, FileCode, Focus, Highlighter, History as HistoryIcon, Keyboard, ListTree, Printer, Redo2, Settings as SettingsIcon, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useDeferredValue, useEffect, useRef, useState, type CSSProperties } from "react";
 import { hideAuthors, showAuthors } from "@/lib/authorship";
@@ -54,7 +54,9 @@ function OpenDocument({
   const [language, setLanguage] = useState(initialLanguage);
   const [panel, setPanel] = useState<"versions" | "outline" | null>(null);
   const togglePanel = (next: typeof panel) => setPanel(panel === next ? null : next);
-  const { view, split, syncScroll } = useSettings();
+  const [focusMode, setFocusMode] = useState(false);
+  const { split, syncScroll, ...settings } = useSettings();
+  const view = focusMode ? "write" : settings.view;
   const previewPane = useRef<HTMLElement>(null);
   const [dialog, setDialog] = useState<"replay" | "settings" | "shortcuts" | null>(null);
   const [cursor, setCursor] = useState<CursorInfo>({ line: 1, column: 1, selected: "" });
@@ -99,6 +101,12 @@ function OpenDocument({
     editor.focus();
   };
 
+  const enterFocusMode = () => {
+    setPanel(null);
+    setFocusMode(true);
+    editor?.focus();
+  };
+
   const exportHtml = () => {
     const rendered = previewPane.current?.querySelector(".prose");
     if (!rendered) return toast("There is nothing to export yet.");
@@ -123,7 +131,10 @@ function OpenDocument({
 
   return (
     <div className="print-flow flex h-dvh flex-col">
-      <header className="no-print flex flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-line bg-sheet px-3 py-1.5">
+      <header
+        hidden={focusMode}
+        className="no-print flex flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-line bg-sheet px-3 py-1.5 [&[hidden]]:hidden"
+      >
         <Link href="/" aria-label="All documents" title="All documents" className="rounded-md">
           <Quilt seed={docId} className="size-7 rounded-md" />
         </Link>
@@ -187,6 +198,7 @@ function OpenDocument({
               ...(isMarkdown && view !== "write"
                 ? [{ label: "Export as web page", icon: FileCode, onSelect: exportHtml }]
                 : []),
+              { label: "Focus mode", icon: Focus, onSelect: enterFocusMode },
               { label: "Replay history", icon: Clapperboard, onSelect: () => setDialog("replay") },
               { label: "Print", icon: Printer, onSelect: () => window.print() },
               { label: "Keyboard shortcuts", icon: Keyboard, onSelect: () => setDialog("shortcuts") },
@@ -223,8 +235,10 @@ function OpenDocument({
           className={`min-w-0 flex-1 flex-col bg-sheet ${isMarkdown && view !== "write" ? "no-print" : "print-flow"} ${isMarkdown && view === "preview" ? "hidden" : "flex"} ${isMarkdown && view === "split" ? "md:flex-none md:basis-(--split)" : ""}`}
           style={{ "--split": `${split}%` } as CSSProperties}
         >
-          {isMarkdown && <FormatBar view={editor} />}
-          <Editor session={session} language={language} onCursor={setCursor} onView={setEditor} />
+          {isMarkdown && !focusMode && <FormatBar view={editor} />}
+          <div className={focusMode ? "mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col" : "contents"}>
+            <Editor session={session} language={language} onCursor={setCursor} onView={setEditor} />
+          </div>
         </div>
         {isMarkdown && view === "split" && <SplitHandle />}
         {isMarkdown && view !== "write" && (
@@ -250,7 +264,16 @@ function OpenDocument({
           />
         )}
       </main>
-      <StatusBar text={previewText} cursor={cursor} />
+      {focusMode ? (
+        <button
+          className="btn no-print fixed right-4 bottom-4 opacity-60 hover:opacity-100 focus-visible:opacity-100"
+          onClick={() => setFocusMode(false)}
+        >
+          Leave focus mode
+        </button>
+      ) : (
+        <StatusBar text={previewText} cursor={cursor} />
+      )}
       {dialog === "settings" && <SettingsDialog onClose={() => setDialog(null)} />}
       {dialog === "shortcuts" && <ShortcutsDialog onClose={() => setDialog(null)} />}
       {dialog === "replay" && <ReplayDialog session={session} onClose={() => setDialog(null)} />}
