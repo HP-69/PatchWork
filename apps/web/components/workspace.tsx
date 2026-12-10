@@ -7,6 +7,7 @@ import {
   CloudOff,
   Columns2,
   Command,
+  CopyPlus,
   Download,
   Ellipsis,
   Eye,
@@ -24,9 +25,11 @@ import {
   Undo2,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useDeferredValue, useEffect, useRef, useState, type CSSProperties } from "react";
 import { hideAuthors, showAuthors } from "@/lib/authorship";
 import { copyText } from "@/lib/clipboard";
+import { createDraft } from "@/lib/drafts";
 import { createEditor } from "@/lib/editor";
 import { download, fileName, toHtmlPage } from "@/lib/export";
 import { LANGUAGES, loadLanguage } from "@/lib/languages";
@@ -71,6 +74,7 @@ function OpenDocument({
   session: Session;
   initialLanguage: string;
 }) {
+  const router = useRouter();
   const text = useSessionText(session);
   const previewText = useDeferredValue(text);
   const [language, setLanguage] = useState(initialLanguage);
@@ -153,7 +157,12 @@ function OpenDocument({
         : []),
       { label: "Focus mode", icon: Focus, onSelect: enterFocusMode },
       { label: "Replay history", icon: Clapperboard, onSelect: () => setDialog("replay") },
-      { label: "Print", icon: Printer, onSelect: () => window.print() },
+      {
+      label: "Duplicate",
+      icon: CopyPlus,
+      onSelect: () => router.push(createDraft(session.text, language)),
+    },
+    { label: "Print", icon: Printer, onSelect: () => window.print() },
       { label: "Keyboard shortcuts", icon: Keyboard, onSelect: () => setDialog("shortcuts") },
       { label: "Settings", icon: SettingsIcon, onSelect: () => setDialog("settings") },
   ];

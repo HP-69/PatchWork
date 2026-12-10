@@ -2,6 +2,7 @@
 
 import { Session } from "@patchwork/sync";
 import { useEffect, useState } from "react";
+import { takeDraft } from "./drafts";
 import { idbStorage } from "./idb-storage";
 import { loadUser, syncUrl } from "./local";
 
@@ -12,7 +13,12 @@ export function useSession(docId: string): Session | null {
   useEffect(() => {
     const next = new Session({ docId, url: syncUrl(), user: loadUser(), storage: idbStorage });
     let current = true;
-    void next.open().then(() => current && setSession(next));
+    void next.open().then(() => {
+      if (!current) return;
+      const draft = takeDraft(docId);
+      if (draft && !next.text) next.edit(0, 0, draft);
+      setSession(next);
+    });
     const online = () => next.reconnectNow();
     const offline = () => next.connectionLost();
     // Storing an edit takes some milliseconds, and leaving the page meanwhile would cancel it.
