@@ -207,9 +207,10 @@ export function createEditor(
     }
     // The session replaces characters it cannot store, so show what it actually kept.
     if (needsResync) queueMicrotask(resync);
-    if (update.selectionSet || update.docChanged || update.focusChanged) {
+    // Losing focus changes nothing: using a button should not hide this person from the others.
+    if (update.view.hasFocus && (update.selectionSet || update.docChanged || update.focusChanged)) {
       const { anchor, head } = update.state.selection.main;
-      session.setSelection(update.view.hasFocus ? { anchor, head } : null);
+      session.setSelection({ anchor, head });
     }
   });
 
