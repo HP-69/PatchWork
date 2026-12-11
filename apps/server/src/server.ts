@@ -2,8 +2,14 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { MAX_MESSAGE_BYTES, parseClientMessage } from "@patchwork/sync";
 import { WebSocketServer, type WebSocket } from "ws";
+import { RateLimit } from "./rate-limit";
 import { Room, type Member } from "./room";
 import type { Store } from "./store";
+
+// A client normally sends at most about 60 messages a second. The burst covers 2 million
+// operations written offline.
+const MESSAGE_BURST = 1000;
+const MESSAGES_PER_SECOND = 200;
 
 export interface ServerOptions {
   store: Store;
@@ -61,7 +67,9 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
     socket.on("pong", () => (alive = true));
     socket.on("error", () => {}); // "close" always follows
 
+    const limit = new RateLimit(MESSAGE_BURST, MESSAGES_PER_SECOND);
     socket.on("message", (data) => {
+      if (!limit.take()) return socket.close(1008, "Too many messages");
       const message = parseClientMessage(data.toString());
       if (!message || (message.type === "hello") === !!joined) {
         return socket.close(1008, "Unexpected message");
