@@ -28,9 +28,11 @@ export type ClientMessage =
   | { type: "hello"; docId: string; clientId: string; user: User; vector: VersionVector }
   | { type: "ops"; ops: Op[] }
   | { type: "presence"; user: User; selection: Selection | null }
+  | { type: "react"; emoji: string }
   | { type: "saveVersion"; name: string }
   | { type: "listVersions" }
-  | { type: "getVersion"; id: string };
+  | { type: "getVersion"; id: string }
+  | { type: "getLog" };
 
 export type ServerMessage =
   /** Reply to `hello`: missed ops, or the whole document for a client that has nothing yet. */
@@ -40,10 +42,17 @@ export type ServerMessage =
   | { type: "ack"; vector: VersionVector }
   | { type: "peer"; peer: Peer }
   | { type: "leave"; clientId: string }
+  | { type: "reaction"; clientId: string; emoji: string }
   | { type: "versions"; versions: VersionInfo[] }
-  | { type: "version"; id: string; text: string | null };
+  | { type: "version"; id: string; text: string | null }
+  /** Every op since the document was created, or `null` if there are too many to send. */
+  | { type: "log"; ops: Op[] | null };
+
+/** A fixed list, so that nobody can put arbitrary text on other people's screens. */
+export const REACTIONS = ["👍", "🎉", "❤️", "😂", "👀", "🚀"];
 
 export const MAX_OPS_PER_MESSAGE = 2000;
+export const MAX_LOG_OPS = 30_000;
 export const MAX_MESSAGE_BYTES = 1024 * 1024;
 
 const MAX_INT = 2 ** 31 - 1; // stored as Postgres integers
@@ -120,9 +129,12 @@ export function parseClientMessage(data: string): ClientMessage | null {
         return Array.isArray(m.ops) && m.ops.length <= MAX_OPS_PER_MESSAGE && m.ops.every(isOp);
       case "presence":
         return isUser(m.user) && isSelection(m.selection);
+      case "react":
+        return REACTIONS.includes(m.emoji as string);
       case "saveVersion":
         return typeof m.name === "string" && m.name.length <= 100 && !m.name.includes("\0");
       case "listVersions":
+      case "getLog":
         return true;
       case "getVersion":
         return typeof m.id === "string" && /^\d{1,18}$/.test(m.id);

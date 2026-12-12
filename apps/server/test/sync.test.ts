@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { Replay } from "@patchwork/crdt";
 import { MemoryStorage, Session, type SessionStorage } from "@patchwork/sync";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import WebSocket from "ws";
@@ -203,6 +204,26 @@ describe.each(stores)("sync with the %s store", (_name, createStore) => {
     await until(() => expect(b.peers.size).toBe(0));
   });
 
+  test("the full history can be replayed", async () => {
+    const [a, b] = [await open("Ana"), await open("Bo")];
+    a.edit(0, 0, "abc");
+    await settled(a, b);
+    b.edit(1, 2, "");
+    await settled(a, b);
+    const replay = new Replay((await a.getLog())!);
+    expect([0, 2, 3, 4].map((n) => replay.textAt(n))).toEqual(["", "ab", "abc", "ac"]);
+    expect(await store.log(docId, 3)).toBeNull();
+  });
+
+  test("reactions reach the other people", async () => {
+    const [a, b] = [await open("Ana"), await open("Bo")];
+    await until(() => expect(b.peers.size).toBe(1));
+    const seen: string[] = [];
+    b.on("reaction", (emoji, from) => seen.push(`${from.name} ${emoji}`));
+    a.react("🎉");
+    await until(() => expect(seen).toEqual(["Ana 🎉"]));
+  });
+
   test("random edits and disconnections still converge", async () => {
     const group = [await open("Ana"), await open("Bo"), await open("Cy")];
     for (let i = 0; i < 150; i++) {
@@ -241,6 +262,7 @@ describe("untrusted input", () => {
   test.each([
     ["invalid JSON", ["{"]],
     ["ops before hello", [JSON.stringify({ type: "ops", ops: [op] })]],
+    ["text as a reaction", [JSON.stringify(hello), JSON.stringify({ type: "react", emoji: "buy now" })]],
     ["a bad document id", [JSON.stringify({ ...hello, docId: "../x" })]],
     ["a CSS payload as a color", [JSON.stringify({ ...hello, user: { name: "x", color: "red;x" } })]],
     ...[

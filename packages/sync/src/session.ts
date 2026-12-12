@@ -2,6 +2,7 @@ import {
   diffToPatches,
   TextDoc,
   UndoManager,
+  type AuthorRange,
   type LocalChange,
   type Op,
   type Patch,
@@ -34,6 +35,8 @@ export interface SessionEvents {
   patches: (patches: Patch[], cause: "remote" | "undo") => void;
   /** Status, peers, versions or the number of unsynced changes may have changed. */
   change: () => void;
+  /** Someone, possibly the local user, sent a reaction. */
+  reaction: (emoji: string, from: User) => void;
 }
 
 const SEND_DELAY_MS = 25;
@@ -72,7 +75,9 @@ export class Session {
   private listeners: { [K in keyof SessionEvents]: Set<SessionEvents[K]> } = {
     patches: new Set(),
     change: new Set(),
+    reaction: new Set(),
   };
+  private logRequests: ((ops: Op[] | null) => void)[] = [];
   private versionRequests = new Map<string, ((text: string | null) => void)[]>();
 
   constructor(private options: SessionOptions) {
@@ -142,6 +147,10 @@ export class Session {
   /** True while closing the page would lose changes, because they are stored nowhere else yet. */
   get wouldLoseWork(): boolean {
     return this.pending > 0 && (this.writing > 0 || this.storageError !== null);
+  }
+
+  authors(): AuthorRange[] {
+    return this.doc.authors();
   }
 
   get canUndo(): boolean {
@@ -219,6 +228,12 @@ export class Session {
     this.schedulePresence();
   }
 
+  /** Show an emoji to everyone here for a moment. It is not stored. */
+  react(emoji: string): void {
+    this.send({ type: "react", emoji });
+    this.emit("reaction", emoji, this.user);
+  }
+
   /** Where each peer's cursor is in the current text. */
   peerSelections(): { peer: Peer; anchor: number; head: number }[] {
     const found = [];
@@ -266,6 +281,15 @@ export class Session {
     });
   }
 
+  /** The document's full history, or `null` if it is unavailable or too long. */
+  getLog(): Promise<Op[] | null> {
+    if (this.status !== "online") return Promise.resolve(null);
+    return new Promise((resolve) => {
+      this.logRequests.push(resolve);
+      if (this.logRequests.length === 1) this.send({ type: "getLog" });
+    });
+  }
+
   // ---- Connection
 
   private connect(): void {
@@ -309,6 +333,7 @@ export class Session {
     this.peers.clear();
     for (const waiting of this.versionRequests.values()) for (const resolve of waiting) resolve(null);
     this.versionRequests.clear();
+    for (const resolve of this.logRequests.splice(0)) resolve(null);
   }
 
   private receive(message: ServerMessage): void {
@@ -343,6 +368,11 @@ export class Session {
         this.peers.delete(message.clientId);
         this.emit("change");
         break;
+      case "reaction": {
+        const peer = this.peers.get(message.clientId);
+        if (peer) this.emit("reaction", message.emoji, peer);
+        break;
+      }
       case "versions":
         this.versions = message.versions;
         this.emit("change");
@@ -350,6 +380,9 @@ export class Session {
       case "version":
         for (const resolve of this.versionRequests.get(message.id) ?? []) resolve(message.text);
         this.versionRequests.delete(message.id);
+        break;
+      case "log":
+        for (const resolve of this.logRequests.splice(0)) resolve(message.ops);
         break;
     }
   }

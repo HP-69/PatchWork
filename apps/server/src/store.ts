@@ -17,6 +17,8 @@ export interface Store {
   append(docId: string, ops: Op[]): Promise<void>;
   /** Ops that a replica with this version vector has not seen, in log order. */
   missing(docId: string, vector: VersionVector): Promise<Op[]>;
+  /** The whole log, or `null` if it has more than `limit` ops. */
+  log(docId: string, limit: number): Promise<Op[] | null>;
   snapshot(docId: string, snapshot: NewSnapshot): Promise<void>;
   /** Newest first. */
   versions(docId: string): Promise<VersionInfo[]>;
@@ -46,6 +48,11 @@ export class MemoryStore implements Store {
 
   async missing(docId: string, vector: VersionVector) {
     return this.doc(docId).ops.filter((op) => op.seq > (vector[op.client] ?? 0));
+  }
+
+  async log(docId: string, limit: number) {
+    const { ops } = this.doc(docId);
+    return ops.length > limit ? null : [...ops];
   }
 
   async snapshot(docId: string, snapshot: NewSnapshot) {

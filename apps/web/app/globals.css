@@ -15,6 +15,13 @@
   --plum: light-dark(#76407c, #cf9dd5);
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 @theme inline {
   --color-paper: var(--paper);
   --color-sheet: var(--sheet);
@@ -48,6 +55,9 @@
   }
   .btn-primary {
     @apply border-indigo bg-indigo text-on-indigo hover:border-indigo hover:opacity-90;
+  }
+  .icon-btn {
+    @apply inline-grid size-8 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-ink/8 hover:text-ink disabled:pointer-events-none disabled:opacity-40 aria-expanded:bg-ink/8 aria-pressed:bg-indigo/14 aria-pressed:text-indigo;
   }
   .field {
     @apply h-8 min-w-0 rounded-md border border-line bg-paper px-2.5 text-sm placeholder:text-muted;
@@ -87,6 +97,47 @@
   0%,
   80% {
     opacity: 1;
+  }
+}
+
+.reaction {
+  position: absolute;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  animation: reaction 2.6s ease-out forwards;
+}
+@keyframes reaction {
+  0% {
+    opacity: 0;
+    transform: translateY(20px) scale(0.6);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-160px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reaction {
+    animation-name: reaction-still;
+  }
+}
+@keyframes reaction-still {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
   }
 }
 
@@ -140,6 +191,30 @@
   border-left: 3px solid var(--line);
   padding-left: 1em;
   color: var(--muted);
+}
+.prose .callout {
+  --tone: var(--indigo);
+  border-color: var(--tone);
+  color: inherit;
+}
+.prose .callout-tip {
+  --tone: var(--moss);
+}
+.prose .callout-important {
+  --tone: var(--plum);
+}
+.prose .callout-warning {
+  --tone: var(--ochre);
+}
+.prose .callout-caution {
+  --tone: var(--madder);
+}
+.prose .callout-title {
+  color: var(--tone);
+  font-weight: 650;
+}
+.prose blockquote > * + * {
+  margin-top: 0.5em;
 }
 .prose :is(code, pre) {
   font-family: var(--font-code), monospace;
@@ -210,5 +285,23 @@
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+  }
+}
+
+/* Printing gives the rendered document, or the source for code */
+@media print {
+  :root {
+    color-scheme: light !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-flow {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .prose pre {
+    white-space: pre-wrap;
   }
 }

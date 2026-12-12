@@ -1,5 +1,5 @@
 import { TextDoc, type Op, type VersionVector } from "@patchwork/crdt";
-import type { Peer, ServerMessage, User } from "@patchwork/sync";
+import { MAX_LOG_OPS, type Peer, type ServerMessage, type User } from "@patchwork/sync";
 import type { WebSocket } from "ws";
 import type { Store } from "./store";
 
@@ -99,6 +99,11 @@ export class Room {
     this.enqueue(async () => this.broadcast({ type: "peer", peer: member.peer }, member));
   }
 
+  react(member: Member, emoji: string): void {
+    if (!member.ready) return;
+    this.broadcast({ type: "reaction", clientId: member.peer.clientId, emoji }, member);
+  }
+
   saveVersion(member: Member, name: string): void {
     this.enqueue(async () => {
       if (!Object.keys(this.doc.vector).length) return; // nothing has ever been written
@@ -114,6 +119,12 @@ export class Room {
   getVersion(member: Member, id: string): void {
     this.enqueue(async () => {
       send(member, { type: "version", id, text: await this.store.versionText(this.docId, id) });
+    });
+  }
+
+  sendLog(member: Member): void {
+    this.enqueue(async () => {
+      send(member, { type: "log", ops: await this.store.log(this.docId, MAX_LOG_OPS) });
     });
   }
 
