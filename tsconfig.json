@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "allowJs": true,
+    "paths": { "@/*": ["./apps/web/*"] }
+  },
+  "include": ["packages", "apps", "e2e", "*.ts"],
+  "exclude": ["**/node_modules", "**/.next", "apps/web/public"]
+}
