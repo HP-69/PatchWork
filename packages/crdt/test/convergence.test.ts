@@ -1,11 +1,9 @@
 import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { applyPatches, sanitize, TextDoc, type Op } from "../src";
-import { edit, simulate, steps } from "./helpers";
+import { applyPatches, sanitize, TextDoc } from "../src";
+import { edit, shuffled, simulate, steps } from "./helpers";
 
 const RUNS = { numRuns: 400 };
-
-const shuffled = (ops: Op[]) => fc.shuffledSubarray(ops, { minLength: ops.length });
 
 describe("eventual consistency", () => {
   test("every replica converges whatever order the operations arrive in", async () => {

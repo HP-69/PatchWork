@@ -204,6 +204,16 @@ describe.each(stores)("sync with the %s store", (_name, createStore) => {
     await until(() => expect(b.peers.size).toBe(0));
   });
 
+  test("cursors are never stored", async () => {
+    const [a, b] = [await open("Ana"), await open("Bo")];
+    a.edit(0, 0, "hello");
+    await settled(a, b);
+    const writes = [vi.spyOn(store, "append"), vi.spyOn(store, "snapshot")];
+    a.setSelection({ anchor: 1, head: 5 });
+    await until(() => expect(b.peerSelections()).toMatchObject([{ anchor: 1, head: 5 }]));
+    for (const write of writes) expect(write).not.toHaveBeenCalled();
+  });
+
   test("the full history can be replayed", async () => {
     const [a, b] = [await open("Ana"), await open("Bo")];
     a.edit(0, 0, "abc");
