@@ -25,7 +25,16 @@ function Avatar({ user }: { user: User }) {
   );
 }
 
-export function People({ session }: { session: Session }) {
+export function People({
+  session,
+  following,
+  onFollow,
+}: {
+  session: Session;
+  /** Client id of the person being followed. */
+  following: string | null;
+  onFollow: (clientId: string | null) => void;
+}) {
   const [editing, setEditing] = useState(false);
   const peers = [...session.peers.values()];
   const { user } = session;
@@ -40,9 +49,16 @@ export function People({ session }: { session: Session }) {
     <div className="relative flex items-center">
       <ul className="flex -space-x-1.5" aria-label="Also here">
         {peers.slice(0, MAX_SHOWN).map((peer) => (
-          <li key={peer.clientId} title={peer.name}>
-            <Avatar user={peer} />
-            <span className="sr-only">{peer.name}</span>
+          <li key={peer.clientId}>
+            <button
+              className="block rounded-full aria-pressed:ring-2 aria-pressed:ring-ink"
+              aria-pressed={peer.clientId === following}
+              aria-label={`Follow ${peer.name}`}
+              title={`Follow ${peer.name}`}
+              onClick={() => onFollow(peer.clientId === following ? null : peer.clientId)}
+            >
+              <Avatar user={peer} />
+            </button>
           </li>
         ))}
       </ul>
