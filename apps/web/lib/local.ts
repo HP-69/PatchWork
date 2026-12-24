@@ -1,4 +1,5 @@
 import type { User } from "@patchwork/sync";
+import { readLocal, writeLocal } from "./storage";
 
 /** Colors dark enough for white label text. */
 export const COLORS = [
@@ -17,32 +18,15 @@ const ANIMALS = ["Otter", "Heron", "Badger", "Wren", "Lynx", "Finch", "Marten", 
 
 const pick = <T,>(list: T[]): T => list[Math.floor(Math.random() * list.length)];
 
-/** Reading storage throws when a browser blocks it, and old values may not parse. */
-function read<T>(key: string): T | null {
-  try {
-    return JSON.parse(localStorage.getItem(key) ?? "null") as T | null;
-  } catch {
-    return null;
-  }
-}
-
-function write(key: string, value: unknown): void {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // These are conveniences, and the app works without them.
-  }
-}
-
 export function loadUser(): User {
-  const saved = read<User>("patchwork:user");
+  const saved = readLocal<User>("patchwork:user");
   if (saved?.name && saved.color) return saved;
   const user = { name: `${pick(ADJECTIVES)} ${pick(ANIMALS)}`, color: pick(COLORS) };
   saveUser(user);
   return user;
 }
 
-export const saveUser = (user: User): void => write("patchwork:user", user);
+export const saveUser = (user: User): void => writeLocal("patchwork:user", user);
 
 export interface RecentDoc {
   id: string;
@@ -51,11 +35,11 @@ export interface RecentDoc {
   openedAt: number;
 }
 
-export const loadRecents = (): RecentDoc[] => read<RecentDoc[]>("patchwork:recents") ?? [];
+export const loadRecents = (): RecentDoc[] => readLocal<RecentDoc[]>("patchwork:recents") ?? [];
 
 export function rememberDoc(doc: Omit<RecentDoc, "openedAt">): void {
   const others = loadRecents().filter((d) => d.id !== doc.id);
-  write("patchwork:recents", [{ ...doc, openedAt: Date.now() }, ...others].slice(0, 20));
+  writeLocal("patchwork:recents", [{ ...doc, openedAt: Date.now() }, ...others].slice(0, 20));
 }
 
 /** The first line with text in it, without Markdown heading marks. */
