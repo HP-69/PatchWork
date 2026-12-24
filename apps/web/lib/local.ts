@@ -52,7 +52,7 @@ export function titleOf(text: string): string {
 export function syncUrl(): string {
   const { protocol, hostname } = window.location;
   const scheme = protocol === "https:" ? "wss" : "ws";
-  return process.env.NEXT_PUBLIC_WS_URL || `${scheme}://${hostname}:4000`;
+  return process.env.NEXT_PUBLIC_WS_URL || `${scheme}://${hostname}:${process.env.NEXT_PUBLIC_WS_PORT}`;
 }
 
 /** Remove a document from this browser's list. The document itself stays. */
