@@ -77,6 +77,7 @@ export class Session {
     change: new Set(),
     reaction: new Set(),
   };
+  private logRequests: ((ops: Op[] | null) => void)[] = [];
   private versionRequests = new Map<string, ((text: string | null) => void)[]>();
 
   constructor(private options: SessionOptions) {
@@ -280,6 +281,15 @@ export class Session {
     });
   }
 
+  /** The document's full history, or `null` if it is unavailable or too long. */
+  getLog(): Promise<Op[] | null> {
+    if (this.status !== "online") return Promise.resolve(null);
+    return new Promise((resolve) => {
+      this.logRequests.push(resolve);
+      if (this.logRequests.length === 1) this.send({ type: "getLog" });
+    });
+  }
+
   // ---- Connection
 
   private connect(): void {
@@ -323,6 +333,7 @@ export class Session {
     this.peers.clear();
     for (const waiting of this.versionRequests.values()) for (const resolve of waiting) resolve(null);
     this.versionRequests.clear();
+    for (const resolve of this.logRequests.splice(0)) resolve(null);
   }
 
   private receive(message: ServerMessage): void {
@@ -369,6 +380,9 @@ export class Session {
       case "version":
         for (const resolve of this.versionRequests.get(message.id) ?? []) resolve(message.text);
         this.versionRequests.delete(message.id);
+        break;
+      case "log":
+        for (const resolve of this.logRequests.splice(0)) resolve(message.ops);
         break;
     }
   }

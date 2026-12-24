@@ -66,6 +66,15 @@ export class PrismaStore implements Store {
     return rows.map(fromRow);
   }
 
+  async log(docId: string, limit: number) {
+    const rows = await this.db.op.findMany({
+      where: { documentId: docId },
+      orderBy: { id: "asc" },
+      take: limit + 1,
+    });
+    return rows.length > limit ? null : rows.map(fromRow);
+  }
+
   async snapshot(docId: string, { state, ...fields }: NewSnapshot) {
     await this.db.$transaction(async (tx) => {
       const last = await tx.op.aggregate({ where: { documentId: docId }, _max: { id: true } });

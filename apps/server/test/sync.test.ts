@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { Replay } from "@patchwork/crdt";
 import { MemoryStorage, Session, type SessionStorage } from "@patchwork/sync";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import WebSocket from "ws";
@@ -201,6 +202,17 @@ describe.each(stores)("sync with the %s store", (_name, createStore) => {
     expect(b.peerSelections()).toMatchObject([{ anchor: 4, head: 8 }]);
     a.close();
     await until(() => expect(b.peers.size).toBe(0));
+  });
+
+  test("the full history can be replayed", async () => {
+    const [a, b] = [await open("Ana"), await open("Bo")];
+    a.edit(0, 0, "abc");
+    await settled(a, b);
+    b.edit(1, 2, "");
+    await settled(a, b);
+    const replay = new Replay((await a.getLog())!);
+    expect([0, 2, 3, 4].map((n) => replay.textAt(n))).toEqual(["", "ab", "abc", "ac"]);
+    expect(await store.log(docId, 3)).toBeNull();
   });
 
   test("reactions reach the other people", async () => {

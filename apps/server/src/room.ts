@@ -1,5 +1,5 @@
 import { TextDoc, type Op, type VersionVector } from "@patchwork/crdt";
-import type { Peer, ServerMessage, User } from "@patchwork/sync";
+import { MAX_LOG_OPS, type Peer, type ServerMessage, type User } from "@patchwork/sync";
 import type { WebSocket } from "ws";
 import type { Store } from "./store";
 
@@ -119,6 +119,12 @@ export class Room {
   getVersion(member: Member, id: string): void {
     this.enqueue(async () => {
       send(member, { type: "version", id, text: await this.store.versionText(this.docId, id) });
+    });
+  }
+
+  sendLog(member: Member): void {
+    this.enqueue(async () => {
+      send(member, { type: "log", ops: await this.store.log(this.docId, MAX_LOG_OPS) });
     });
   }
 
