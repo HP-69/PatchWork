@@ -1,5 +1,6 @@
 import { autocompletion, closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
 import { defaultKeymap, indentWithTab } from "@codemirror/commands";
+import { highlightSelectionMatches, search, searchKeymap } from "@codemirror/search";
 import {
   bracketMatching,
   HighlightStyle,
@@ -102,6 +103,31 @@ const theme = EditorView.theme({
   ".cm-cursor": { borderLeftColor: "var(--ink)", borderLeftWidth: "2px" },
   "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground":
     { background: "color-mix(in srgb, var(--indigo) 22%, transparent)" },
+  ".cm-panels": { background: "var(--paper)", color: "var(--ink)" },
+  ".cm-panels.cm-panels-top": { borderBottom: "1px solid var(--line)" },
+  ".cm-panel.cm-search": { padding: "10px 36px 8px 14px", fontFamily: "var(--font-ui)" },
+  ".cm-panel.cm-search label": { fontSize: "13px" },
+  ".cm-panel.cm-search [name=close]": { fontSize: "20px", padding: "4px 10px" },
+  ".cm-textfield": {
+    background: "var(--sheet)",
+    border: "1px solid var(--line)",
+    borderRadius: "6px",
+    padding: "4px 8px",
+    fontSize: "13px",
+  },
+  ".cm-button": {
+    background: "var(--sheet)",
+    border: "1px solid var(--line)",
+    borderRadius: "6px",
+    padding: "4px 10px",
+    fontSize: "13px",
+  },
+  ".cm-searchMatch, .cm-selectionMatch": {
+    background: "color-mix(in srgb, var(--ochre) 28%, transparent)",
+  },
+  ".cm-searchMatch.cm-searchMatch-selected": {
+    background: "color-mix(in srgb, var(--ochre) 60%, transparent)",
+  },
   ".cm-tooltip": {
     background: "var(--sheet)",
     border: "1px solid var(--line)",
@@ -185,6 +211,8 @@ export function createEditor(
       bracketMatching(),
       closeBrackets(),
       autocompletion({ icons: false }),
+      search({ top: true }),
+      highlightSelectionMatches(),
       EditorView.lineWrapping,
       EditorView.contentAttributes.of({ "aria-label": "Document text" }),
       // Before the default keys, so that a language can override them.
@@ -194,6 +222,7 @@ export function createEditor(
         { key: "Mod-z", run: undo, shift: redo, preventDefault: true },
         { key: "Mod-y", run: redo, preventDefault: true },
         ...closeBracketsKeymap,
+        ...searchKeymap,
         ...defaultKeymap,
         indentWithTab,
       ]),
