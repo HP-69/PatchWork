@@ -6,11 +6,22 @@ once, or offline, and their changes always merge to the same text.
 The merging is done by a sequence CRDT written from scratch in TypeScript. There is no Yjs,
 Automerge, operational transform library or hosted sync service.
 
-- Live editing with colored cursors and avatars
+**Together**
+
+- Live editing with colored cursors and avatars. Click an avatar to follow that person.
+- See who wrote what, and send emoji reactions
 - Full offline editing, including reloading the page without a network
 - Undo and redo that affect only your own changes
-- Saved versions that you can compare and restore
-- Markdown preview, and syntax highlighting for 14 languages
+- Saved versions that you can compare and restore, and a replay of the whole history
+
+**Writing**
+
+- Markdown preview with math (`$$`), callouts, and tasks you can check off. It scrolls with the
+  editor.
+- Formatting toolbar, `/` commands, `:emoji:`, find and replace, outline, and focus mode
+- Syntax highlighting for 14 languages
+- Command palette (`Ctrl+K` or `⌘K`), light and dark themes
+- Open, download, print, or export files as web pages
 
 ## Run it
 
@@ -67,7 +78,7 @@ If a database write fails, the server disconnects the room and reloads it from P
 still hold everything unconfirmed and send it again.
 
 Cursors are sent as character ids, so they stay in place while the text around them changes. They
-are never stored.
+are never stored, and neither are reactions.
 
 ### Storage
 
@@ -104,4 +115,7 @@ tests need `npx playwright install chromium` once.
   routing by document id.
 - Tombstones and the log are never cleaned up, so storage grows with the number of edits.
 - If two people delete the same text at the same time and both undo, it comes back twice.
+- History replay is limited to documents with at most 30,000 operations.
+- "Who wrote what" shows names only for people who are here now. Ids belong to a browser session, so
+  your own text from an earlier visit counts as someone else's.
 - Undo history lasts until the page is closed.
