@@ -8,6 +8,8 @@ export interface Settings {
   wrapLines: boolean;
   /** What to show for Markdown. On narrow screens, "split" shows only the editor. */
   view: "write" | "split" | "preview";
+  /** Editor's share of the width in the split view, in percent. */
+  split: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -15,6 +17,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fontSize: 15,
   wrapLines: true,
   view: "split",
+  split: 50,
 };
 
 export const SETTINGS_KEY = "patchwork:settings";
