@@ -3,10 +3,11 @@
 import type { Session } from "@patchwork/sync";
 import { History as HistoryIcon, Redo2, Undo2 } from "lucide-react";
 import Link from "next/link";
-import { useDeferredValue, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useDeferredValue, useEffect, useRef, useState, type CSSProperties } from "react";
 import { createEditor } from "@/lib/editor";
 import { LANGUAGES, loadLanguage } from "@/lib/languages";
 import { rememberDoc, titleOf } from "@/lib/local";
+import { toggleTask } from "@/lib/preview-plugins";
 import { useSettings } from "@/lib/settings";
 import { useSession, useSessionText } from "@/lib/use-session";
 import { Compartment } from "@codemirror/state";
@@ -52,6 +53,15 @@ function OpenDocument({
     document.title = `${title} · Patchwork`;
     rememberDoc({ id: docId, title, lang: language });
   }, [docId, title, language]);
+
+  const onToggleTask = useCallback(
+    (offset: number) => {
+      // Checked against the live text, because the preview can be a moment behind it.
+      const changes = editor && toggleTask(editor.state.doc.toString(), offset);
+      if (changes) editor.dispatch({ changes, userEvent: "input" });
+    },
+    [editor],
+  );
 
   const changeLanguage = (next: string) => {
     setLanguage(next);
@@ -127,7 +137,7 @@ function OpenDocument({
             className={`min-w-0 flex-1 overflow-y-auto bg-sheet px-6 py-5 md:px-10 ${view === "split" ? "max-md:hidden" : ""}`}
           >
             <div className="mx-auto max-w-[68ch] pb-[30vh]">
-              <Preview text={previewText} />
+              <Preview text={previewText} onToggleTask={onToggleTask} />
             </div>
           </section>
         )}
