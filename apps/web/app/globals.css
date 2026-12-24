@@ -151,6 +151,30 @@
   padding-left: 1em;
   color: var(--muted);
 }
+.prose .callout {
+  --tone: var(--indigo);
+  border-color: var(--tone);
+  color: inherit;
+}
+.prose .callout-tip {
+  --tone: var(--moss);
+}
+.prose .callout-important {
+  --tone: var(--plum);
+}
+.prose .callout-warning {
+  --tone: var(--ochre);
+}
+.prose .callout-caution {
+  --tone: var(--madder);
+}
+.prose .callout-title {
+  color: var(--tone);
+  font-weight: 650;
+}
+.prose blockquote > * + * {
+  margin-top: 0.5em;
+}
 .prose :is(code, pre) {
   font-family: var(--font-code), monospace;
   font-size: 0.875em;
