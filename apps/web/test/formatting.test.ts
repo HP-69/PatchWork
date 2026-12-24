@@ -1,6 +1,6 @@
 import { EditorState, type StateCommand } from "@codemirror/state";
 import { describe, expect, test } from "vitest";
-import { toggleInline } from "../lib/formatting";
+import { toggleBlock, toggleInline } from "../lib/formatting";
 
 /** Run a command on text whose selection is written as `[` … `]`. */
 function run(command: StateCommand, marked: string): string {
@@ -28,5 +28,21 @@ describe("inline marks", () => {
 
   test("italic does not mistake bold for its own mark", () => {
     expect(run(toggleInline("*"), "**[word]**")).toBe("***[word]***");
+  });
+});
+
+describe("blocks", () => {
+  test.each([
+    ["h1", "Ti[]tle", "# Ti[]tle"],
+    ["h1", "# Ti[]tle", "Ti[]tle"],
+    ["h2", "# Ti[]tle", "## Ti[]tle"],
+    ["bullet", "[]", "- []"],
+    ["task", "- [one\n- two]", "- [ ] [one\n- [ ] two]"],
+    ["number", "[one\n\ntwo]", "1. [one\n\n2. two]"],
+    ["quote", "  in[]dented", "  > in[]dented"],
+  ] as const)("%s: %j", (block, before, after) => {
+    // Task markers contain brackets too, so compare without the selection marks for those.
+    const plain = (text: string) => (block === "task" ? text.replace(/\[(?! \])|(?<!\[ )\]/g, "") : text);
+    expect(plain(run(toggleBlock(block), before))).toBe(plain(after));
   });
 });
