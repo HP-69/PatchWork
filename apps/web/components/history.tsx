@@ -3,6 +3,7 @@
 import { diffLines, type DiffPart } from "@patchwork/crdt";
 import type { Session, VersionInfo } from "@patchwork/sync";
 import { useMemo, useState } from "react";
+import { toast } from "./toast";
 
 const time = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
@@ -39,6 +40,7 @@ export function History({
           onRestore={(saved) => {
             session.saveVersion("Before restoring");
             session.restore(saved);
+            toast("Version restored. Undo to go back.");
             onClose();
           }}
         />
@@ -50,6 +52,7 @@ export function History({
               event.preventDefault();
               session.saveVersion(name);
               setName("");
+              toast("Version saved");
             }}
           >
             <input

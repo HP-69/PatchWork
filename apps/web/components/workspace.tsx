@@ -12,6 +12,7 @@ import { History } from "./history";
 import { Logo } from "./logo";
 import { People } from "./people";
 import { Preview } from "./preview";
+import { toast } from "./toast";
 
 export function Workspace({ docId, initialLanguage }: { docId: string; initialLanguage: string }) {
   const session = useSession(docId);
@@ -177,25 +178,18 @@ function SyncStatus({ session }: { session: Session }) {
 }
 
 function CopyLink() {
-  const [result, setResult] = useState<"Link copied" | "Copy failed" | null>(null);
-  useEffect(() => {
-    if (!result) return;
-    const timer = setTimeout(() => setResult(null), 2000);
-    return () => clearTimeout(timer);
-  }, [result]);
   return (
-    <button
-      className="btn btn-primary"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(window.location.href);
-          setResult("Link copied");
-        } catch {
-          setResult("Copy failed");
-        }
-      }}
-    >
-      {result ?? "Copy link"}
+    <button className="btn btn-primary" onClick={copyLink}>
+      Copy link
     </button>
   );
+}
+
+async function copyLink() {
+  try {
+    await navigator.clipboard.writeText(window.location.href);
+    toast("Link copied. Anyone who has it can edit.");
+  } catch {
+    toast("Could not copy. Copy the address from the address bar instead.");
+  }
 }
