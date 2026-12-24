@@ -32,7 +32,7 @@ export function SplitHandle() {
       aria-valuemin={MIN}
       aria-valuemax={MAX}
       tabIndex={0}
-      className="relative z-[5] w-px shrink-0 cursor-col-resize touch-none bg-line transition-colors after:absolute after:inset-y-0 after:-inset-x-1.5 hover:bg-indigo focus-visible:bg-indigo max-md:hidden"
+      className="no-print relative z-[5] w-px shrink-0 cursor-col-resize touch-none bg-line transition-colors after:absolute after:inset-y-0 after:-inset-x-1.5 hover:bg-indigo focus-visible:bg-indigo max-md:hidden"
       onPointerDown={(event) => {
         event.preventDefault();
         event.currentTarget.setPointerCapture(event.pointerId);

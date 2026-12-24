@@ -246,3 +246,21 @@
     transition: none !important;
   }
 }
+
+/* Printing gives the rendered document, or the source for code */
+@media print {
+  :root {
+    color-scheme: light !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-flow {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .prose pre {
+    white-space: pre-wrap;
+  }
+}
