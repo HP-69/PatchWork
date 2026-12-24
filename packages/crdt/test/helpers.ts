@@ -10,6 +10,9 @@ export const text = fc.string({
   maxLength: 6,
 });
 
+/** The same operations in a random order. */
+export const shuffled = (ops: Op[]) => fc.shuffledSubarray(ops, { minLength: ops.length });
+
 export type Step =
   | { kind: "edit"; client: number; at: number; remove: number; insert: string }
   | { kind: "sync"; from: number; to: number };

@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { applyPatches, diffLines, diffToPatches, TextDoc, UndoManager } from "../src";
-import { edit } from "./helpers";
+import { applyPatches, diffLines, diffToPatches, TextDoc, UndoManager, type Op } from "../src";
+import { CLIENTS, edit, shuffled } from "./helpers";
 
 function editor(name: string) {
   const doc = new TextDoc(name);
@@ -70,6 +70,48 @@ describe("undo and redo", () => {
         expect(peer.toString()).toBe(me.doc.toString());
       }),
       { numRuns: 300 },
+    );
+  });
+
+  test("everyone can edit, delete and undo at once, in any delivery order", async () => {
+    const who = fc.nat({ max: CLIENTS.length - 1 });
+    const action = fc.oneof(
+      { weight: 4, arbitrary: edit },
+      { weight: 3, arbitrary: fc.record({ kind: fc.constantFrom("undo", "redo"), client: who }) },
+      { weight: 2, arbitrary: fc.record({ kind: fc.constant("sync"), client: who, from: who }) },
+    );
+    await fc.assert(
+      fc.property(fc.array(action, { maxLength: 50 }), fc.gen(), (script, gen) => {
+        const people = CLIENTS.map(editor);
+        const known: Op[][] = CLIENTS.map(() => []);
+        const all: Op[] = [];
+        for (const step of script) {
+          const { doc, undo, edit: run } = people[step.client];
+          if ("from" in step) {
+            known[step.client].push(...doc.apply(known[step.from]).ops);
+            continue;
+          }
+          let ops: Op[];
+          if ("insert" in step) {
+            const at = Math.floor(step.at * doc.length);
+            ops = run(at, Math.min(doc.length, at + step.remove), step.insert);
+          } else {
+            ops = (step.kind === "undo" ? undo.undo() : undo.redo())?.ops ?? [];
+            // Neither may ever remove a character that someone else typed.
+            for (const op of ops) if (op.type === "del") expect(op.target[1]).toBe(doc.client);
+          }
+          known[step.client].push(...ops);
+          all.push(...ops);
+        }
+        const reference = new TextDoc("ref");
+        reference.apply(all);
+        expect(reference.waitingCount).toBe(0);
+        for (const { doc } of people) {
+          doc.apply(gen(shuffled, all));
+          expect(doc.toState()).toEqual(reference.toState());
+        }
+      }),
+      { numRuns: 500 },
     );
   });
 
