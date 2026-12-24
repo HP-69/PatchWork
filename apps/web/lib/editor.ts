@@ -12,6 +12,7 @@ import {
 import {
   Annotation,
   ChangeSet,
+  Prec,
   StateEffect,
   StateField,
   type Extension,
@@ -234,14 +235,19 @@ export function createEditor(
       // Before the default keys, so that a language can override them.
       language,
       placeholder("Start writing. Anyone with the link can join in."),
+      // With Caps Lock on, Shift gives a lowercase "z", which the keymap takes for plain undo.
+      // Highest precedence, because all keymaps share one handler that is registered earlier.
+      Prec.highest(
+        EditorView.domEventHandlers({
+          keydown(event) {
+            const mod = event.ctrlKey || event.metaKey;
+            if (!mod || !event.shiftKey || event.altKey || event.key !== "z") return false;
+            event.preventDefault();
+            return redo();
+          },
+        }),
+      ),
       EditorView.domEventHandlers({
-        // With Caps Lock on, Shift gives a lowercase "z", which the keymap takes for plain undo.
-        keydown(event) {
-          const mod = event.ctrlKey || event.metaKey;
-          if (!mod || !event.shiftKey || event.altKey || event.key !== "z") return false;
-          event.preventDefault();
-          return redo();
-        },
         // Undo and redo from the browser's own menu
         beforeinput(event) {
           if (event.inputType === "historyUndo") undo();
