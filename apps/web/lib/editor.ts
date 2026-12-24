@@ -188,7 +188,7 @@ export function createEditor(
   parent: HTMLElement,
   session: Session,
   language: Extension,
-  wrapping: Extension,
+  extensions: Extension,
 ): { view: EditorView; destroy: () => void } {
   const undo = () => (session.undo(), true);
   const redo = () => (session.redo(), true);
@@ -227,7 +227,7 @@ export function createEditor(
       autocompletion({ icons: false }),
       search({ top: true }),
       highlightSelectionMatches(),
-      wrapping,
+      extensions,
       EditorView.contentAttributes.of({ "aria-label": "Document text" }),
       // Before the default keys, so that a language can override them.
       language,
