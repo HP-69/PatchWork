@@ -170,6 +170,8 @@ export function createEditor(
       bracketMatching(),
       EditorView.lineWrapping,
       EditorView.contentAttributes.of({ "aria-label": "Document text" }),
+      // Before the default keys, so that a language can override them.
+      language,
       placeholder("Start writing. Anyone with the link can join in."),
       keymap.of([
         { key: "Mod-z", run: undo, shift: redo, preventDefault: true },
@@ -187,7 +189,6 @@ export function createEditor(
           return true;
         },
       }),
-      language,
       theme,
       syntaxHighlighting(colors),
       remoteCursors,
