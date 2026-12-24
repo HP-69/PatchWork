@@ -7,7 +7,7 @@ import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { CodeBlock } from "./code-block";
-import { rehypeTaskOffsets, remarkCallouts } from "@/lib/preview-plugins";
+import { rehypeSourceLines, rehypeTaskOffsets, remarkCallouts } from "@/lib/preview-plugins";
 import "katex/dist/katex.min.css";
 
 // Only `$$` starts math, so that prices such as $5 stay as they are.
@@ -16,7 +16,12 @@ const remarkPlugins: PluggableList = [
   remarkCallouts,
   [remarkMath, { singleDollarTextMath: false }],
 ];
-const rehypePlugins: PluggableList = [rehypeTaskOffsets, rehypeKatex, rehypeHighlight];
+const rehypePlugins: PluggableList = [
+  rehypeSourceLines,
+  rehypeTaskOffsets,
+  rehypeKatex,
+  rehypeHighlight,
+];
 
 type PluggableList = NonNullable<ComponentProps<typeof ReactMarkdown>["remarkPlugins"]>;
 
@@ -31,7 +36,9 @@ export const Preview = memo(function Preview({
 }) {
   const components = useMemo<Components>(
     () => ({
-      pre: ({ node: _node, ...props }) => <CodeBlock {...props} />,
+      pre: ({ node, ...props }) => (
+        <CodeBlock {...props} line={node?.properties.dataLine as number | undefined} />
+      ),
       input({ node, ...props }) {
         const offset = node?.properties.dataOffset;
         if (typeof offset !== "number") return <input {...props} />;

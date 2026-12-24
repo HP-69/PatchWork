@@ -5,10 +5,10 @@ import { useRef, type ComponentProps } from "react";
 import { copyText } from "@/lib/clipboard";
 import { IconButton } from "./icon-button";
 
-export function CodeBlock(props: ComponentProps<"pre">) {
+export function CodeBlock({ line, ...props }: ComponentProps<"pre"> & { line?: number }) {
   const ref = useRef<HTMLPreElement>(null);
   return (
-    <div className="group relative">
+    <div className="group relative" data-line={line}>
       <pre ref={ref} {...props} />
       <IconButton
         icon={Copy}

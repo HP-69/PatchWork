@@ -10,6 +10,7 @@ import { LANGUAGES, loadLanguage } from "@/lib/languages";
 import { rememberDoc, titleOf } from "@/lib/local";
 import { toggleTask } from "@/lib/preview-plugins";
 import { useSettings } from "@/lib/settings";
+import { useScrollSync } from "@/lib/use-scroll-sync";
 import { useSession, useSessionText } from "@/lib/use-session";
 import { Compartment } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
@@ -45,7 +46,8 @@ function OpenDocument({
   const [language, setLanguage] = useState(initialLanguage);
   const [panel, setPanel] = useState<"versions" | "outline" | null>(null);
   const togglePanel = (next: typeof panel) => setPanel(panel === next ? null : next);
-  const { view, split } = useSettings();
+  const { view, split, syncScroll } = useSettings();
+  const previewPane = useRef<HTMLElement>(null);
   const [cursor, setCursor] = useState<CursorInfo>({ line: 1, column: 1, selected: "" });
   const [editor, setEditor] = useState<EditorView | null>(null);
   const isMarkdown = language === "Markdown";
@@ -55,6 +57,8 @@ function OpenDocument({
     document.title = `${title} · Patchwork`;
     rememberDoc({ id: docId, title, lang: language });
   }, [docId, title, language]);
+
+  useScrollSync(editor, previewPane, syncScroll);
 
   const goToLine = (line: number) => {
     if (!editor || line > editor.state.doc.lines) return;
@@ -153,6 +157,7 @@ function OpenDocument({
         {isMarkdown && view === "split" && <SplitHandle />}
         {isMarkdown && view !== "write" && (
           <section
+            ref={previewPane}
             aria-label="Preview"
             className={`min-w-0 flex-1 overflow-y-auto bg-sheet px-6 py-5 md:px-10 ${view === "split" ? "max-md:hidden" : ""}`}
           >

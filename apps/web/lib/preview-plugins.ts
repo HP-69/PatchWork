@@ -55,3 +55,14 @@ export function toggleTask(text: string, offset: number) {
   const at = offset + match[0].length - 2;
   return { from: at, to: at + 1, insert: match[1] === " " ? "x" : " " };
 }
+
+/** Mark top-level blocks with their source line, for keeping the two panes in step. */
+export function rehypeSourceLines() {
+  return (tree: HastRoot) => {
+    for (const child of tree.children) {
+      if (child.type === "element" && child.position) {
+        child.properties.dataLine = child.position.start.line;
+      }
+    }
+  };
+}
