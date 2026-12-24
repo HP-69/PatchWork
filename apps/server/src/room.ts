@@ -99,6 +99,11 @@ export class Room {
     this.enqueue(async () => this.broadcast({ type: "peer", peer: member.peer }, member));
   }
 
+  react(member: Member, emoji: string): void {
+    if (!member.ready) return;
+    this.broadcast({ type: "reaction", clientId: member.peer.clientId, emoji }, member);
+  }
+
   saveVersion(member: Member, name: string): void {
     this.enqueue(async () => {
       if (!Object.keys(this.doc.vector).length) return; // nothing has ever been written

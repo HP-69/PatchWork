@@ -34,6 +34,8 @@ export interface SessionEvents {
   patches: (patches: Patch[], cause: "remote" | "undo") => void;
   /** Status, peers, versions or the number of unsynced changes may have changed. */
   change: () => void;
+  /** Someone, possibly the local user, sent a reaction. */
+  reaction: (emoji: string, from: User) => void;
 }
 
 const SEND_DELAY_MS = 25;
@@ -72,6 +74,7 @@ export class Session {
   private listeners: { [K in keyof SessionEvents]: Set<SessionEvents[K]> } = {
     patches: new Set(),
     change: new Set(),
+    reaction: new Set(),
   };
   private versionRequests = new Map<string, ((text: string | null) => void)[]>();
 
@@ -219,6 +222,12 @@ export class Session {
     this.schedulePresence();
   }
 
+  /** Show an emoji to everyone here for a moment. It is not stored. */
+  react(emoji: string): void {
+    this.send({ type: "react", emoji });
+    this.emit("reaction", emoji, this.user);
+  }
+
   /** Where each peer's cursor is in the current text. */
   peerSelections(): { peer: Peer; anchor: number; head: number }[] {
     const found = [];
@@ -343,6 +352,11 @@ export class Session {
         this.peers.delete(message.clientId);
         this.emit("change");
         break;
+      case "reaction": {
+        const peer = this.peers.get(message.clientId);
+        if (peer) this.emit("reaction", message.emoji, peer);
+        break;
+      }
       case "versions":
         this.versions = message.versions;
         this.emit("change");
