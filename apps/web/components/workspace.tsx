@@ -23,6 +23,7 @@ import { OutlinePanel } from "./outline-panel";
 import { People } from "./people";
 import { Preview } from "./preview";
 import { Quilt } from "./quilt";
+import { Reactions } from "./reactions";
 import { SplitHandle } from "./split-handle";
 import { StatusBar, type CursorInfo } from "./status-bar";
 import { SyncStatus } from "./sync-status";
@@ -115,6 +116,7 @@ function OpenDocument({
         </Link>
         <h1 className="ml-1 min-w-0 flex-1 truncate font-semibold">{title}</h1>
         <SyncStatus session={session} />
+        <Reactions session={session} />
         <People session={session} following={following} onFollow={setFollowing} />
         <div className="flex items-center gap-1 max-md:w-full">
           <IconButton
