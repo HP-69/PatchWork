@@ -3,6 +3,7 @@
 import { diffLines, type DiffPart } from "@patchwork/crdt";
 import type { Session, VersionInfo } from "@patchwork/sync";
 import { useMemo, useState } from "react";
+import { SidePanel } from "./side-panel";
 import { toast } from "./toast";
 
 const time = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -21,18 +22,11 @@ export function History({
   const online = session.status === "online";
 
   return (
-    <aside
-      className="absolute inset-y-0 right-0 z-10 flex w-full max-w-md flex-col border-l border-line bg-sheet shadow-xl"
-      aria-label="Version history"
-      onKeyDown={(event) => event.key === "Escape" && onClose()}
+    <SidePanel
+      title={open ? versionName(open.version) : "Versions"}
+      label="Version history"
+      onClose={open ? () => setOpen(null) : onClose}
     >
-      <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
-        <h2 className="font-semibold">{open ? versionName(open.version) : "Versions"}</h2>
-        <button className="btn" onClick={open ? () => setOpen(null) : onClose}>
-          {open ? "Back" : "Close"}
-        </button>
-      </div>
-
       {open ? (
         <VersionDetail
           saved={open.text}
@@ -98,7 +92,7 @@ export function History({
           </ul>
         </>
       )}
-    </aside>
+    </SidePanel>
   );
 }
 
