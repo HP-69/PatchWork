@@ -42,6 +42,7 @@ export function rememberDoc(doc: Omit<RecentDoc, "openedAt">): void {
   writeLocal("patchwork:recents", [{ ...doc, openedAt: Date.now() }, ...others].slice(0, 20));
 }
 
+
 /** The first line with text in it, without Markdown heading marks. */
 export function titleOf(text: string): string {
   const line = text.match(/^.*\S.*$/m)?.[0] ?? "";
