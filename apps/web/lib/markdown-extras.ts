@@ -1,6 +1,8 @@
+import { markdownLanguage } from "@codemirror/lang-markdown";
 import type { Extension } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { toggleBlock, toggleInline } from "./formatting";
+import { slashCommands } from "./slash-commands";
 
 /** Pasting a web address over selected text turns that text into a link. */
 const pasteLink = EditorView.domEventHandlers({
@@ -32,4 +34,5 @@ export const markdownExtras: Extension = [
     { key: "Mod-Alt-3", run: toggleBlock("h3"), preventDefault: true },
   ]),
   pasteLink,
+  markdownLanguage.data.of({ autocomplete: slashCommands }),
 ];
