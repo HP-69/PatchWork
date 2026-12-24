@@ -1,0 +1,29 @@
+{
+  "name": "patchwork",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n web,ws -c magenta,cyan \"npm run dev -w @patchwork/web\" \"npm run dev -w @patchwork/server\"",
+    "build": "npm run build -w @patchwork/web",
+    "db:generate": "npm run db:generate -w @patchwork/server",
+    "db:migrate": "npm run db:migrate -w @patchwork/server",
+    "typecheck": "tsc --noEmit -p packages/crdt && tsc --noEmit -p packages/sync && tsc --noEmit -p apps/server && tsc --noEmit -p apps/web",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "concurrently": "^10.1.0",
+    "fast-check": "^5.0.1",
+    "typescript": "5.9",
+    "vitest": "^5.1.2"
+  }
+}
