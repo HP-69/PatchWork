@@ -2,12 +2,14 @@
 
 import type { Session } from "@patchwork/sync";
 import Link from "next/link";
-import { useDeferredValue, useEffect, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useRef, useState, type CSSProperties } from "react";
 import { createEditor } from "@/lib/editor";
 import { LANGUAGES, loadLanguage } from "@/lib/languages";
 import { rememberDoc, titleOf } from "@/lib/local";
+import { useSettings } from "@/lib/settings";
 import { useSession, useSessionText } from "@/lib/use-session";
 import { Compartment } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
 import { History } from "./history";
 import { Logo } from "./logo";
 import { People } from "./people";
@@ -129,15 +131,23 @@ function Editor({ session, language }: { session: Session; language: string }) {
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<ReturnType<typeof createEditor> | null>(null);
   const [slot] = useState(() => new Compartment());
+  const [wrapSlot] = useState(() => new Compartment());
+  const { fontSize, wrapLines } = useSettings();
 
   useEffect(() => {
-    editor.current = createEditor(host.current!, session, slot.of([]));
+    editor.current = createEditor(host.current!, session, slot.of([]), wrapSlot.of([]));
     editor.current.view.focus();
     return () => {
       editor.current?.destroy();
       editor.current = null;
     };
-  }, [session, slot]);
+  }, [session, slot, wrapSlot]);
+
+  useEffect(() => {
+    editor.current?.view.dispatch({
+      effects: wrapSlot.reconfigure(wrapLines ? EditorView.lineWrapping : []),
+    });
+  }, [session, wrapSlot, wrapLines]);
 
   useEffect(() => {
     let current = true;
@@ -149,7 +159,8 @@ function Editor({ session, language }: { session: Session; language: string }) {
     return () => void (current = false);
   }, [session, slot, language]);
 
-  return <div ref={host} className="h-full" />;
+  const style = { "--editor-size": `${fontSize}px` } as CSSProperties;
+  return <div ref={host} className="h-full" style={style} />;
 }
 
 function SyncStatus({ session }: { session: Session }) {

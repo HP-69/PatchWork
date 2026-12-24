@@ -97,7 +97,7 @@ const remoteCursors = StateField.define<DecorationSet>({
 // ---- Appearance
 
 const theme = EditorView.theme({
-  "&": { height: "100%", fontSize: "15px", color: "var(--ink)" },
+  "&": { height: "100%", fontSize: "var(--editor-size, 15px)", color: "var(--ink)" },
   "&.cm-focused": { outline: "none" },
   ".cm-scroller": { fontFamily: "var(--font-code), monospace", lineHeight: "1.65" },
   ".cm-content": { padding: "20px 0 40vh", caretColor: "var(--ink)" },
@@ -188,6 +188,7 @@ export function createEditor(
   parent: HTMLElement,
   session: Session,
   language: Extension,
+  wrapping: Extension,
 ): { view: EditorView; destroy: () => void } {
   const undo = () => (session.undo(), true);
   const redo = () => (session.redo(), true);
@@ -226,7 +227,7 @@ export function createEditor(
       autocompletion({ icons: false }),
       search({ top: true }),
       highlightSelectionMatches(),
-      EditorView.lineWrapping,
+      wrapping,
       EditorView.contentAttributes.of({ "aria-label": "Document text" }),
       // Before the default keys, so that a language can override them.
       language,
