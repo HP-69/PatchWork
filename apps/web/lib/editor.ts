@@ -234,6 +234,23 @@ export function createEditor(
       // Before the default keys, so that a language can override them.
       language,
       placeholder("Start writing. Anyone with the link can join in."),
+      EditorView.domEventHandlers({
+        // With Caps Lock on, Shift gives a lowercase "z", which the keymap takes for plain undo.
+        keydown(event) {
+          const mod = event.ctrlKey || event.metaKey;
+          if (!mod || !event.shiftKey || event.altKey || event.key !== "z") return false;
+          event.preventDefault();
+          return redo();
+        },
+        // Undo and redo from the browser's own menu
+        beforeinput(event) {
+          if (event.inputType === "historyUndo") undo();
+          else if (event.inputType === "historyRedo") redo();
+          else return false;
+          event.preventDefault();
+          return true;
+        },
+      }),
       keymap.of([
         { key: "Mod-z", run: undo, shift: redo, preventDefault: true },
         { key: "Mod-y", run: redo, preventDefault: true },
@@ -243,16 +260,6 @@ export function createEditor(
         ...defaultKeymap,
         indentWithTab,
       ]),
-      // Undo and redo from the browser's own menu
-      EditorView.domEventHandlers({
-        beforeinput(event) {
-          if (event.inputType === "historyUndo") undo();
-          else if (event.inputType === "historyRedo") redo();
-          else return false;
-          event.preventDefault();
-          return true;
-        },
-      }),
       theme,
       syntaxHighlighting(colors),
       authorship,
