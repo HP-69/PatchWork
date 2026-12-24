@@ -1,11 +1,12 @@
 "use client";
 
 import type { Session } from "@patchwork/sync";
-import { History as HistoryIcon, ListTree, Redo2, Undo2 } from "lucide-react";
+import { Download, Ellipsis, History as HistoryIcon, ListTree, Redo2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useDeferredValue, useEffect, useRef, useState, type CSSProperties } from "react";
 import { copyText } from "@/lib/clipboard";
 import { createEditor } from "@/lib/editor";
+import { download, fileName } from "@/lib/export";
 import { LANGUAGES, loadLanguage } from "@/lib/languages";
 import { rememberDoc, titleOf } from "@/lib/local";
 import { toggleTask } from "@/lib/preview-plugins";
@@ -17,6 +18,7 @@ import { EditorView } from "@codemirror/view";
 import { FormatBar } from "./format-bar";
 import { History } from "./history";
 import { IconButton } from "./icon-button";
+import { Menu } from "./menu";
 import { OutlinePanel } from "./outline-panel";
 import { People } from "./people";
 import { Preview } from "./preview";
@@ -133,6 +135,17 @@ function OpenDocument({
               <option key={name}>{name}</option>
             ))}
           </select>
+          <Menu
+            label="More actions"
+            icon={Ellipsis}
+            items={[
+              {
+                label: "Download file",
+                icon: Download,
+                onSelect: () => download(fileName(title, language), session.text),
+              },
+            ]}
+          />
           <button className="btn btn-primary max-md:ml-auto" onClick={() => void copyText(window.location.href, "Link copied. Anyone who has it can edit.")}>
             Copy link
           </button>
