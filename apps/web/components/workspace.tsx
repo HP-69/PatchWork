@@ -1,7 +1,28 @@
 "use client";
 
 import type { Session } from "@patchwork/sync";
-import { Clapperboard, Download, Ellipsis, FileCode, Focus, Highlighter, History as HistoryIcon, Keyboard, ListTree, Printer, Redo2, Settings as SettingsIcon, Undo2 } from "lucide-react";
+import {
+  Clapperboard,
+  Cloud,
+  CloudOff,
+  Columns2,
+  Command,
+  Download,
+  Ellipsis,
+  Eye,
+  FileCode,
+  Focus,
+  Highlighter,
+  History as HistoryIcon,
+  Keyboard,
+  Languages,
+  ListTree,
+  PencilLine,
+  Printer,
+  Redo2,
+  Settings as SettingsIcon,
+  Undo2,
+} from "lucide-react";
 import Link from "next/link";
 import { useCallback, useDeferredValue, useEffect, useRef, useState, type CSSProperties } from "react";
 import { hideAuthors, showAuthors } from "@/lib/authorship";
@@ -11,15 +32,16 @@ import { download, fileName, toHtmlPage } from "@/lib/export";
 import { LANGUAGES, loadLanguage } from "@/lib/languages";
 import { rememberDoc, titleOf } from "@/lib/local";
 import { toggleTask } from "@/lib/preview-plugins";
-import { useSettings } from "@/lib/settings";
+import { updateSettings, useSettings } from "@/lib/settings";
 import { useScrollSync } from "@/lib/use-scroll-sync";
 import { useSession, useSessionText } from "@/lib/use-session";
 import { Compartment } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
+import { CommandPalette } from "./command-palette";
 import { FormatBar } from "./format-bar";
 import { History } from "./history";
 import { IconButton } from "./icon-button";
-import { Menu } from "./menu";
+import { Menu, type MenuItem } from "./menu";
 import { OutlinePanel } from "./outline-panel";
 import { People } from "./people";
 import { Preview } from "./preview";
@@ -58,7 +80,7 @@ function OpenDocument({
   const { split, syncScroll, ...settings } = useSettings();
   const view = focusMode ? "write" : settings.view;
   const previewPane = useRef<HTMLElement>(null);
-  const [dialog, setDialog] = useState<"replay" | "settings" | "shortcuts" | null>(null);
+  const [dialog, setDialog] = useState<"commands" | "replay" | "settings" | "shortcuts" | null>(null);
   const [cursor, setCursor] = useState<CursorInfo>({ line: 1, column: 1, selected: "" });
   const [editor, setEditor] = useState<EditorView | null>(null);
   const isMarkdown = language === "Markdown";
@@ -113,6 +135,69 @@ function OpenDocument({
     download(fileName(title, "HTML"), toHtmlPage(title, rendered), "text/html");
   };
 
+  const changeLanguage = (next: string) => {
+    setLanguage(next);
+    // Keep it in the address, so a shared link opens the same way.
+    const query = next === "Markdown" ? "" : `?lang=${encodeURIComponent(next.toLowerCase())}`;
+    window.history.replaceState(null, "", window.location.pathname + query);
+  };
+
+  const actions: MenuItem[] = [
+      {
+        label: "Download file",
+        icon: Download,
+        onSelect: () => download(fileName(title, language), session.text),
+      },
+      ...(isMarkdown && view !== "write"
+        ? [{ label: "Export as web page", icon: FileCode, onSelect: exportHtml }]
+        : []),
+      { label: "Focus mode", icon: Focus, onSelect: enterFocusMode },
+      { label: "Replay history", icon: Clapperboard, onSelect: () => setDialog("replay") },
+      { label: "Print", icon: Printer, onSelect: () => window.print() },
+      { label: "Keyboard shortcuts", icon: Keyboard, onSelect: () => setDialog("shortcuts") },
+      { label: "Settings", icon: SettingsIcon, onSelect: () => setDialog("settings") },
+  ];
+  const commands: MenuItem[] = [
+    { label: "Versions", icon: HistoryIcon, onSelect: () => setPanel("versions") },
+    ...(isMarkdown
+      ? [
+          { label: "Outline", icon: ListTree, onSelect: () => setPanel("outline") },
+          { label: "View editor only", icon: PencilLine, onSelect: () => updateSettings({ view: "write" }) },
+          { label: "View editor and preview", icon: Columns2, onSelect: () => updateSettings({ view: "split" }) },
+          { label: "View preview only", icon: Eye, onSelect: () => updateSettings({ view: "preview" }) },
+        ]
+      : []),
+    {
+      label: showsAuthors ? "Hide who wrote what" : "Show who wrote what",
+      icon: Highlighter,
+      onSelect: () => setShowsAuthors(!showsAuthors),
+    },
+    {
+      label: session.paused ? "Go online" : "Work offline",
+      icon: session.paused ? Cloud : CloudOff,
+      onSelect: () => session.setPaused(!session.paused),
+    },
+    ...actions,
+    ...LANGUAGES.filter((name) => name !== language).map((name) => ({
+      label: `Change language to ${name}`,
+      icon: Languages,
+      onSelect: () => changeLanguage(name),
+    })),
+  ];
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey)) return;
+      if (event.shiftKey || event.altKey) return;
+      // On a Mac, Ctrl+K deletes to the end of the line.
+      if (event.ctrlKey && /Mac/.test(navigator.userAgent)) return;
+      event.preventDefault();
+      setDialog((open) => (open ? null : "commands"));
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, []);
+
   const onToggleTask = useCallback(
     (offset: number) => {
       // Checked against the live text, because the preview can be a moment behind it.
@@ -121,13 +206,6 @@ function OpenDocument({
     },
     [editor],
   );
-
-  const changeLanguage = (next: string) => {
-    setLanguage(next);
-    // Keep it in the address, so a shared link opens the same way.
-    const query = next === "Markdown" ? "" : `?lang=${encodeURIComponent(next.toLowerCase())}`;
-    window.history.replaceState(null, "", window.location.pathname + query);
-  };
 
   return (
     <div className="print-flow flex h-dvh flex-col">
@@ -190,19 +268,8 @@ function OpenDocument({
             label="More actions"
             icon={Ellipsis}
             items={[
-              {
-                label: "Download file",
-                icon: Download,
-                onSelect: () => download(fileName(title, language), session.text),
-              },
-              ...(isMarkdown && view !== "write"
-                ? [{ label: "Export as web page", icon: FileCode, onSelect: exportHtml }]
-                : []),
-              { label: "Focus mode", icon: Focus, onSelect: enterFocusMode },
-              { label: "Replay history", icon: Clapperboard, onSelect: () => setDialog("replay") },
-              { label: "Print", icon: Printer, onSelect: () => window.print() },
-              { label: "Keyboard shortcuts", icon: Keyboard, onSelect: () => setDialog("shortcuts") },
-              { label: "Settings", icon: SettingsIcon, onSelect: () => setDialog("settings") },
+              { label: "Find a command", icon: Command, onSelect: () => setDialog("commands") },
+              ...actions,
             ]}
           />
           <button className="btn btn-primary max-md:ml-auto" onClick={() => void copyText(window.location.href, "Link copied. Anyone who has it can edit.")}>
@@ -276,6 +343,9 @@ function OpenDocument({
       )}
       {dialog === "settings" && <SettingsDialog onClose={() => setDialog(null)} />}
       {dialog === "shortcuts" && <ShortcutsDialog onClose={() => setDialog(null)} />}
+      {dialog === "commands" && (
+        <CommandPalette commands={commands} onClose={() => setDialog(null)} />
+      )}
       {dialog === "replay" && <ReplayDialog session={session} onClose={() => setDialog(null)} />}
     </div>
   );
