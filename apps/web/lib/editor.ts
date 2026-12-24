@@ -3,6 +3,8 @@ import { defaultKeymap, indentWithTab } from "@codemirror/commands";
 import { highlightSelectionMatches, search, searchKeymap } from "@codemirror/search";
 import {
   bracketMatching,
+  foldGutter,
+  foldKeymap,
   HighlightStyle,
   indentOnInput,
   syntaxHighlighting,
@@ -102,6 +104,9 @@ const theme = EditorView.theme({
   ".cm-line": { padding: "0 24px 0 12px" },
   ".cm-gutters": { background: "transparent", border: "none", color: "var(--muted)" },
   ".cm-lineNumbers .cm-gutterElement": { padding: "0 4px 0 16px", fontSize: "12px", opacity: 0.7 },
+  ".cm-foldGutter .cm-gutterElement": { cursor: "pointer", opacity: 0, transition: "opacity 0.15s" },
+  ".cm-gutters:hover .cm-foldGutter .cm-gutterElement": { opacity: 1 },
+  ".cm-foldPlaceholder": { background: "var(--paper)", borderColor: "var(--line)", color: "inherit" },
   // Translucent, because the selection is drawn underneath.
   ".cm-activeLine": { background: "color-mix(in srgb, var(--ink) 4%, transparent)" },
   ".cm-activeLineGutter": { background: "transparent", color: "var(--ink)", opacity: 1 },
@@ -211,6 +216,7 @@ export function createEditor(
     doc: session.text,
     extensions: [
       lineNumbers(),
+      foldGutter({ openText: "▾", closedText: "▸" }),
       highlightActiveLine(),
       highlightActiveLineGutter(),
       drawSelection(),
@@ -229,6 +235,7 @@ export function createEditor(
         { key: "Mod-z", run: undo, shift: redo, preventDefault: true },
         { key: "Mod-y", run: redo, preventDefault: true },
         ...closeBracketsKeymap,
+        ...foldKeymap,
         ...searchKeymap,
         ...defaultKeymap,
         indentWithTab,
