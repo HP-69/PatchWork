@@ -39,10 +39,46 @@ npm run dev
 Open http://localhost:3000, create a document, and open its link in a second window. Press **Work
 offline** in one of them, edit both, then go back online.
 
+Settings live in one `.env` file at the root, which the server and the web app both read:
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Postgres connection. The example matches `docker-compose.yml`. |
+| `WS_PORT` | Port of the sync server, 4000 by default. |
+| `NEXT_PUBLIC_WS_URL` | Address browsers use for the sync server, such as `wss://sync.example.com`. If empty, `WS_PORT` on the host that served the page. Built into the web app, so rebuild after changing it. |
+| `ALLOWED_ORIGINS` | Optional. Comma-separated origins that may connect. |
+
+For production, run `npm run build`, then `npm run start -w @patchwork/web` and
+`npm run start -w @patchwork/server`.
+
 To try it without Postgres, leave out the `.env` and Docker steps. `db:generate` is still needed.
 Documents are then kept in memory and lost when the server restarts.
 
 ## How it works
+
+```mermaid
+flowchart LR
+  subgraph browser["Browser (one per person)"]
+    ui["Next.js app<br/>CodeMirror and preview"]
+    session["Session<br/>CRDT, undo, outbox"]
+    idb[("IndexedDB<br/>offline copy and outbox")]
+    ui <-->|edits, patches| session
+    session <--> idb
+  end
+  subgraph server["Sync server (ws)"]
+    room["Room per document<br/>CRDT replica"]
+    others["Cursors and reactions<br/>in memory only"]
+  end
+  subgraph postgres["PostgreSQL (Prisma)"]
+    log[("Op<br/>append-only log")]
+    snap[("Snapshot<br/>saved versions")]
+  end
+  session <-->|"operations, version vectors"| room
+  session <-.->|presence| others
+  room -->|store, then broadcast| log
+  log -->|missed operations| room
+  room <-->|checkpoint, load| snap
+```
 
 ```
 packages/crdt   Sequence CRDT, undo, diff. Pure TypeScript, no dependencies.
@@ -97,12 +133,13 @@ those copies.
 ```sh
 npm test            # CRDT property tests, and real clients against a real server
 npm run test:e2e    # browser tests against the production build (run `npm run build` first)
-npm run typecheck
+npm run typecheck   # or npx tsc --noEmit
 ```
 
 The [property tests](packages/crdt/test/convergence.test.ts) generate random concurrent edits on
 four simulated clients, deliver them to each in a different random order, and check that every
-client ends up with the same text and the same internal state.
+client ends up with the same text and the same internal state. The
+[undo tests](packages/crdt/test/undo.test.ts) do the same with everyone undoing and redoing too.
 
 Set `TEST_DATABASE_URL` to run the server tests against Postgres as well as memory. The browser
 tests need `npx playwright install chromium` once.
