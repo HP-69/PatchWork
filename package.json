@@ -14,7 +14,7 @@
     "build": "npm run build -w @patchwork/web",
     "db:generate": "npm run db:generate -w @patchwork/server",
     "db:migrate": "npm run db:migrate -w @patchwork/server",
-    "typecheck": "tsc --noEmit -p packages/crdt && tsc --noEmit -p packages/sync && tsc --noEmit -p apps/server && tsc --noEmit -p apps/web",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test"
   },
