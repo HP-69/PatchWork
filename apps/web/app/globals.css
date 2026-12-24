@@ -15,6 +15,13 @@
   --plum: light-dark(#76407c, #cf9dd5);
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 @theme inline {
   --color-paper: var(--paper);
   --color-sheet: var(--sheet);
