@@ -1,9 +1,10 @@
 "use client";
 
 import type { Session } from "@patchwork/sync";
-import { Download, Ellipsis, FileCode, History as HistoryIcon, ListTree, Printer, Redo2, Undo2 } from "lucide-react";
+import { Download, Ellipsis, FileCode, Highlighter, History as HistoryIcon, ListTree, Printer, Redo2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useDeferredValue, useEffect, useRef, useState, type CSSProperties } from "react";
+import { hideAuthors, showAuthors } from "@/lib/authorship";
 import { copyText } from "@/lib/clipboard";
 import { createEditor } from "@/lib/editor";
 import { download, fileName, toHtmlPage } from "@/lib/export";
@@ -63,6 +64,14 @@ function OpenDocument({
   }, [docId, title, language]);
 
   useScrollSync(editor, previewPane, syncScroll);
+
+  const [showsAuthors, setShowsAuthors] = useState(false);
+  const peerKey = [...session.peers.values()].map((p) => p.clientId + p.name + p.color).join();
+  useEffect(() => {
+    if (!editor || !showsAuthors) return;
+    showAuthors(editor, session);
+    return () => hideAuthors(editor);
+  }, [editor, session, showsAuthors, text, peerKey]);
 
   // Keep the followed person's cursor in view until they leave.
   const [following, setFollowing] = useState<string | null>(null);
@@ -145,6 +154,12 @@ function OpenDocument({
               onClick={() => togglePanel("outline")}
             />
           )}
+          <IconButton
+            icon={Highlighter}
+            label="Show who wrote what"
+            aria-pressed={showsAuthors}
+            onClick={() => setShowsAuthors(!showsAuthors)}
+          />
           {isMarkdown && <ViewSwitch />}
           <select
             className="field mx-1"

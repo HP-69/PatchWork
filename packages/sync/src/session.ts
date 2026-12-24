@@ -2,6 +2,7 @@ import {
   diffToPatches,
   TextDoc,
   UndoManager,
+  type AuthorRange,
   type LocalChange,
   type Op,
   type Patch,
@@ -145,6 +146,10 @@ export class Session {
   /** True while closing the page would lose changes, because they are stored nowhere else yet. */
   get wouldLoseWork(): boolean {
     return this.pending > 0 && (this.writing > 0 || this.storageError !== null);
+  }
+
+  authors(): AuthorRange[] {
+    return this.doc.authors();
   }
 
   get canUndo(): boolean {
