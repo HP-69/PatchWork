@@ -54,3 +54,10 @@ export function syncUrl(): string {
   const scheme = protocol === "https:" ? "wss" : "ws";
   return process.env.NEXT_PUBLIC_WS_URL || `${scheme}://${hostname}:4000`;
 }
+
+/** Remove a document from this browser's list. The document itself stays. */
+export function forgetDoc(id: string): RecentDoc[] {
+  const rest = loadRecents().filter((doc) => doc.id !== id);
+  writeLocal("patchwork:recents", rest);
+  return rest;
+}
