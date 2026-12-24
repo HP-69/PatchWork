@@ -17,6 +17,7 @@ import {
   History as HistoryIcon,
   Keyboard,
   Languages,
+  Link2,
   ListTree,
   PencilLine,
   Printer,
@@ -252,6 +253,7 @@ function OpenDocument({
             <IconButton
               icon={ListTree}
               label="Outline"
+              className="max-md:hidden"
               aria-expanded={panel === "outline"}
               onClick={() => togglePanel("outline")}
             />
@@ -259,12 +261,13 @@ function OpenDocument({
           <IconButton
             icon={Highlighter}
             label="Show who wrote what"
+            className="max-md:hidden"
             aria-pressed={showsAuthors}
             onClick={() => setShowsAuthors(!showsAuthors)}
           />
           {isMarkdown && <ViewSwitch />}
           <select
-            className="field mx-1"
+            className="field mx-1 max-md:w-28"
             aria-label="Language"
             value={language}
             onChange={(event) => changeLanguage(event.target.value)}
@@ -281,8 +284,9 @@ function OpenDocument({
               ...actions,
             ]}
           />
-          <button className="btn btn-primary max-md:ml-auto" onClick={() => void copyText(window.location.href, "Link copied. Anyone who has it can edit.")}>
-            Copy link
+          <button className="btn btn-primary max-md:ml-auto max-md:px-2" aria-label="Copy link" onClick={() => void copyText(window.location.href, "Link copied. Anyone who has it can edit.")}>
+            <Link2 size={16} aria-hidden="true" className="md:hidden" />
+            <span className="max-md:hidden">Copy link</span>
           </button>
         </div>
       </header>
