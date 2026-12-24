@@ -150,6 +150,18 @@ describe("merge behaviour", () => {
     expect(["helloworld", "worldhello"]).toContain(a.toString());
   });
 
+  test("text is attributed to whoever inserted it", () => {
+    const a = new TextDoc("a");
+    const b = new TextDoc("b");
+    b.apply(a.replace(0, 0, "one 😀").ops);
+    a.apply(b.replace(3, 4, "!!").ops);
+    expect(a.authors()).toEqual([
+      { from: 0, to: 3, client: "a" },
+      { from: 3, to: 5, client: "b" },
+      { from: 5, to: 7, client: "a" },
+    ]);
+  });
+
   test("anchors follow their character through remote edits", () => {
     const a = new TextDoc("a");
     const b = new TextDoc("b");

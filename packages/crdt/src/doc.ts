@@ -191,6 +191,20 @@ export class TextDoc {
     }
   }
 
+  /** Who wrote what: consecutive ranges of the visible text with the client that inserted them. */
+  authors(): AuthorRange[] {
+    const ranges: AuthorRange[] = [];
+    let offset = 0;
+    for (const { id, char, deleted } of this.seq) {
+      if (deleted) continue;
+      const last = ranges[ranges.length - 1];
+      if (last?.client === id[1]) last.to += char.length;
+      else ranges.push({ from: offset, to: offset + char.length, client: id[1] });
+      offset += char.length;
+    }
+    return ranges;
+  }
+
   // ---- Cursors
 
   /** Id of the character left of `offset`: a position that survives concurrent edits. */
@@ -270,6 +284,12 @@ export class TextDoc {
     this.seq.delete(el);
     return { type: "del", ...this.nextOp(), target: el.id };
   }
+}
+
+export interface AuthorRange {
+  from: number;
+  to: number;
+  client: string;
 }
 
 export interface Deleted {
